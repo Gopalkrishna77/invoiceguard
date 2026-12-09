@@ -1,0 +1,21 @@
+# Render Blueprint for the API. Values marked sync: false are typed into Render's
+# dashboard and must never be added here.
+services:
+  - type: web
+    name: invoiceguard-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: APP_WEB_ORIGIN
+        sync: false
