@@ -147,9 +147,9 @@ class InvoicePdf {
 		h.append("</tbody></table>");
 
 		h.append("<table class=\"totals\">");
-		total(h, "Subtotal", i.subtotal().subtract(i.discountTotal()));
+		total(h, "Subtotal", i.subtotal());
 		if (i.discountTotal().signum() != 0) {
-			h.append("<tr><td class=\"muted\">Includes discounts of</td><td class=\"num muted\">")
+			h.append("<tr><td>Discounts</td><td class=\"num\">−")
 				.append(amount(i.discountTotal(), i.discountTotal().scale()))
 				.append("</td></tr>");
 		}

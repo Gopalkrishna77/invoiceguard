@@ -38,6 +38,10 @@ const schema = z.object({
   defaultCurrency: z.string().min(1, 'Choose a currency.'),
   timeZone: z.string().min(1, 'Choose a time zone.'),
   paymentTermsDays: daysField,
+  invoicePrefix: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9/-]{0,10}$/, 'Use up to 10 letters, digits, - or /.'),
 })
 
 /** The API sends null for empty fields; the form works with empty strings. */
@@ -189,6 +193,13 @@ function ProfileForm({ profile, reference, editable }) {
               error={errors.paymentTermsDays?.message}
               {...register('paymentTermsDays')}
             />
+            <TextField
+              label="Invoice number prefix"
+              hint="Invoices are numbered like INV-00001"
+              error={errors.invoicePrefix?.message}
+              {...register('invoicePrefix')}
+            />
+            <div />
             <SelectField
               label="Time zone"
               hint="Decides when an invoice becomes overdue"

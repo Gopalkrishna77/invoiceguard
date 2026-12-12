@@ -17,6 +17,10 @@ export function DashboardPage() {
     queryKey: ['customers', { search: '', archived: false, page: 0 }],
     queryFn: () => api('/api/v1/customers?q=&archived=false&page=0&size=25'),
   })
+  const issued = useQuery({
+    queryKey: ['invoices', { search: '', status: 'OUTSTANDING', page: 0 }],
+    queryFn: () => api('/api/v1/invoices?q=&status=OUTSTANDING&page=0&size=25'),
+  })
   const settings = can(me, 'MANAGE_SETTINGS')
   const firstName = me.user.fullName.split(' ')[0]
   const teamSize = members.data?.totalItems
@@ -50,7 +54,11 @@ export function DashboardPage() {
               title="Add your first customer"
               action={can(me, 'EDIT_CUSTOMERS') && { to: '/customers/new', label: 'Add a customer' }}
             />
-            <Step title="Send your first invoice" note="Coming in the next update" />
+            <Step
+              done={issued.data?.totalItems > 0}
+              title="Issue your first invoice"
+              action={can(me, 'EDIT_DRAFT_INVOICES') && { to: '/invoices/new', label: 'Create an invoice' }}
+            />
           </ol>
         </Card>
 

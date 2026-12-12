@@ -1,5 +1,16 @@
 import { useMutation } from '@tanstack/react-query'
-import { Building2, Contact, LayoutDashboard, LogOut, Menu, Percent, ScrollText, Users, X } from 'lucide-react'
+import {
+  Building2,
+  Contact,
+  FileText,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Percent,
+  ScrollText,
+  Users,
+  X,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
@@ -36,6 +47,7 @@ function navigationFor(me) {
     {
       items: [
         { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+        { to: '/invoices', label: 'Invoices', icon: FileText },
         { to: '/customers', label: 'Customers', icon: Contact },
       ],
     },

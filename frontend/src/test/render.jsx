@@ -102,6 +102,7 @@ export const organization = {
     defaultCurrency: 'INR',
     timeZone: 'Asia/Kolkata',
     paymentTermsDays: 30,
+    invoicePrefix: 'INV-',
   },
   hasLogo: false,
 }
@@ -113,4 +114,5 @@ export const dashboardHandlers = {
   'GET /api/v1/tax-codes': [],
   'GET /api/v1/customers?q=&archived=false&page=0&size=25': { items: [], totalItems: 0, totalPages: 0 },
   'GET /api/v1/audit-events?size=5': { items: [] },
+  'GET /api/v1/invoices?q=&status=OUTSTANDING&page=0&size=25': { items: [], totalItems: 0, totalPages: 0 },
 }

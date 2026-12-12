@@ -4,8 +4,8 @@ Update this file at the end of every session. It is the place to resume from.
 
 ## Now
 
-- **Stage:** milestone 3 done and running locally
-- **Next action:** milestone 4, invoices (drafts, live totals, issuing with numbers, PDF, void, write-off)
+- **Stage:** milestone 4 done and running locally
+- **Next action:** milestone 5, payments and credit notes (partial and split payments, reversals, balances)
 
 ## Milestones
 
@@ -56,6 +56,11 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-12 | Sales managers only see customers assigned to them; anything else answers "not found" |
 | 2026-12-12 | Tax rates are percentages with up to 4 decimals, sent as strings; invoices will copy them when issued |
 | 2026-12-12 | Front-end code is formatted with Prettier (`npm run format`) |
+| 2026-12-12 | PDFs use openhtmltopdf 1.1.99 (the 1.2 line was under two weeks old) with bundled Noto Sans fonts (OFL) |
+| 2026-12-12 | Invoice numbers are `prefix + 5 digits`, from a per-organisation counter locked during issue; a failed issue gives its number back |
+| 2026-12-12 | Issued invoices are protected by a database trigger as well as the application |
+| 2026-12-12 | All decimals go to the browser as strings; the browser only formats them and never calculates money |
+| 2026-12-12 | Line amounts are shown before tax on screen and in PDFs; tax appears per part in the totals |
 
 ## Accounts needed
 
@@ -78,3 +83,4 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-12 | Milestone 2: registration, sign-in, password reset, invitations, roles, team management, audit log, local mailbox, sign-in screens, app layout, dashboard, team and audit pages | 50 back-end, 20 front-end and 2 browser tests passed locally; screens checked on desktop and phone, light and dark | Invitation and reset emails are not really sent yet (milestone 6). Organisation settings page comes in milestone 3 |
 | 2026-12-12 | Fixed flaky browser tests: screens stuck after sign-in (cached data was removed while in use), a late sign-out redirect, and tests typing before the next page appeared | All 5 GitHub checks green | None known |
 | 2026-12-12 | Milestone 3: company profile and defaults, logo upload, tax codes with parts, customers with contacts, search, archive, account managers; new settings and customer screens | 74 back-end, 28 front-end and 3 browser tests passed locally; screens checked on desktop and phone | Customers can't be deleted, only archived (by design). Organisation time zone is stored but first used in milestone 4 |
+| 2026-12-12 | Milestone 4: invoice drafts with server-calculated live totals, issuing with gapless numbers and frozen details, PDF, void and write-off with reasons, invoice history, number prefix setting | 97 back-end (incl. 20 concurrent issues), 33 front-end and 4 browser tests passed locally; PDF checked by eye | PDFs group thousands the Western way (112,264.00) while the screen follows the browser (₹1,12,264.00). An issued PDF uses the current logo. "Still owed" equals the total until payments arrive in milestone 5 |

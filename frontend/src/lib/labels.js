@@ -1,3 +1,5 @@
+import { formatMoney } from './money.js'
+
 export const ROLES = [
   { value: 'OWNER', label: 'Owner', description: 'Everything, including the team and settings.' },
   { value: 'FINANCE_ADMIN', label: 'Finance admin', description: 'All finance work and settings, but not the team.' },
@@ -60,6 +62,16 @@ export function describeAuditEvent({ action, details = {} }) {
       return `archived the customer ${details.name}`
     case 'customer.restored':
       return `restored the customer ${details.name}`
+    case 'invoice.drafted':
+      return `started a draft invoice for ${details.customer}`
+    case 'invoice.draft_deleted':
+      return `deleted a draft invoice for ${details.customer}`
+    case 'invoice.issued':
+      return `issued invoice ${details.number} to ${details.customer} for ${formatMoney(details.total, details.currency)}`
+    case 'invoice.voided':
+      return `voided invoice ${details.number}: ${details.reason}`
+    case 'invoice.written_off':
+      return `wrote off ${formatMoney(details.amount, details.currency)} on invoice ${details.number}: ${details.reason}`
     case 'auth.signed_in':
       return 'signed in'
     case 'auth.password_reset':
@@ -81,6 +93,7 @@ const FIELD_LABELS = {
   timeZone: 'time zone',
   paymentTermsDays: 'payment terms',
   accountManagerId: 'account manager',
+  invoicePrefix: 'invoice number prefix',
 }
 
 function listFields(fields = []) {

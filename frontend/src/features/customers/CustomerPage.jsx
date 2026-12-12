@@ -211,10 +211,17 @@ function CustomerForm({ customer, organization, reference }) {
             : 'Only the name and currency are required. You can add the rest later.'
         }
         actions={
-          customer &&
-          (customer.archived || editable) && (
-            <div className="flex items-center gap-3">
+          customer && (
+            <div className="flex flex-wrap items-center gap-3">
               {customer.archived && <Badge>Archived</Badge>}
+              {!customer.archived && can(me, 'EDIT_DRAFT_INVOICES') && (
+                <Link
+                  to={`/invoices/new?customer=${customer.id}`}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium text-on-brand hover:opacity-90"
+                >
+                  <Plus aria-hidden="true" className="size-4" /> New invoice
+                </Link>
+              )}
               {editable && (
                 <Button variant="secondary" loading={archive.isPending} onClick={() => archive.mutate()}>
                   {customer.archived ? 'Restore' : 'Archive'}

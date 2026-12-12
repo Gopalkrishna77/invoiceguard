@@ -1,0 +1,394 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, Download, Pencil, Send, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+
+import { Alert, Button, Card, InlineLoader, PageHeader, TextAreaField } from '../../components/ui.jsx'
+import { api } from '../../lib/api.js'
+import { describeAuditEvent, formatDateTime, trimRate } from '../../lib/labels.js'
+import { formatIsoDate, formatMoney, todayIso, trimNumber } from '../../lib/money.js'
+import { can, useMe } from '../auth/session.js'
+import { InvoiceStatus } from './status.jsx'
+
+export function InvoicePage() {
+  const { id } = useParams()
+  const { data: me } = useMe()
+  const invoice = useQuery({ queryKey: ['invoice', id], queryFn: () => api(`/api/v1/invoices/${id}`) })
+
+  return (
+    <>
+      <Link to="/invoices" className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink">
+        <ArrowLeft aria-hidden="true" className="size-4" /> Invoices
+      </Link>
+      {invoice.isPending ? (
+        <InlineLoader />
+      ) : invoice.isError ? (
+        <>
+          <PageHeader title="Invoice" />
+          <Alert tone="error">
+            {invoice.error.status === 404 ? 'This invoice doesn’t exist, or you can’t see it.' : invoice.error.message}
+          </Alert>
+        </>
+      ) : (
+        <InvoiceDetail invoice={invoice.data} showHistory={can(me, 'VIEW_AUDIT_LOG')} />
+      )}
+    </>
+  )
+}
+
+function InvoiceDetail({ invoice: i, showHistory }) {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const [panel, setPanel] = useState(null) // 'issue', 'void', 'write-off' or 'delete'
+  const draft = i.status === 'DRAFT'
+
+  const refresh = (next) => {
+    queryClient.setQueryData(['invoice', i.id], next)
+    queryClient.invalidateQueries({ queryKey: ['invoices'] })
+    queryClient.invalidateQueries({ queryKey: ['audit'] })
+    setPanel(null)
+  }
+  const issue = useMutation({
+    mutationFn: () => api(`/api/v1/invoices/${i.id}/issue`, { method: 'POST' }),
+    onSuccess: refresh,
+  })
+  const remove = useMutation({
+    mutationFn: () => api(`/api/v1/invoices/${i.id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['invoices'] })
+      navigate('/invoices', { replace: true })
+    },
+  })
+
+  const daysOverdue = i.displayStatus === 'OVERDUE' ? daysBetween(i.dueDate, todayIso()) : 0
+
+  return (
+    <>
+      <PageHeader
+        title={i.number ? `Invoice ${i.number}` : 'Draft invoice'}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            <Link to={`/customers/${i.customer.id}`} className="underline">
+              {i.customer.name}
+            </Link>
+            · {formatMoney(i.total, i.currency)} · <InvoiceStatus status={i.displayStatus} />
+          </span>
+        }
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {i.actions.edit && (
+              <Link
+                to={`/invoices/${i.id}/edit`}
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-medium hover:bg-ground"
+              >
+                <Pencil aria-hidden="true" className="size-4" /> Edit
+              </Link>
+            )}
+            {i.actions.issue && (
+              <Button onClick={() => setPanel('issue')}>
+                <Send aria-hidden="true" className="size-4" /> Issue
+              </Button>
+            )}
+            <a
+              href={`/api/v1/invoices/${i.id}/pdf`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-medium hover:bg-ground"
+            >
+              <Download aria-hidden="true" className="size-4" /> PDF
+            </a>
+            {i.actions.voidInvoice && (
+              <Button variant="secondary" onClick={() => setPanel('void')}>
+                Void
+              </Button>
+            )}
+            {i.actions.writeOff && (
+              <Button variant="secondary" onClick={() => setPanel('write-off')}>
+                Write off
+              </Button>
+            )}
+            {draft && i.actions.edit && (
+              <Button variant="ghost" onClick={() => setPanel('delete')} aria-label="Delete this draft">
+                <Trash2 aria-hidden="true" className="size-4" />
+              </Button>
+            )}
+          </div>
+        }
+      />
+
+      <div className="mb-6 space-y-3 empty:hidden">
+        {panel === 'issue' && (
+          <Confirm
+            title="Issue this invoice?"
+            text={`It will get the next number and be locked. The total is ${formatMoney(i.total, i.currency)}.`}
+            action="Issue invoice"
+            mutation={issue}
+            onCancel={() => setPanel(null)}
+          />
+        )}
+        {panel === 'delete' && (
+          <Confirm
+            title="Delete this draft?"
+            text="Drafts have no number, so nothing is lost from your records. This can’t be undone."
+            action="Delete draft"
+            danger
+            mutation={remove}
+            onCancel={() => setPanel(null)}
+          />
+        )}
+        {(panel === 'void' || panel === 'write-off') && (
+          <ReasonForm key={panel} kind={panel} invoice={i} onDone={refresh} onCancel={() => setPanel(null)} />
+        )}
+        {draft && (
+          <Alert tone="info">
+            This is a draft. Customers don’t see it, and its totals are recalculated when it is issued.
+          </Alert>
+        )}
+        {daysOverdue > 0 && (
+          <Alert tone="error">
+            Overdue by {daysOverdue} {daysOverdue === 1 ? 'day' : 'days'}. It was due on {formatIsoDate(i.dueDate)}.
+          </Alert>
+        )}
+        {i.status === 'VOID' && (
+          <Alert tone="info">
+            Voided on {formatDateTime(i.voidedAt)}: {i.voidReason}
+          </Alert>
+        )}
+        {i.status === 'WRITTEN_OFF' && (
+          <Alert tone="info">
+            {formatMoney(i.writtenOffAmount, i.currency)} written off on {formatDateTime(i.writtenOffAt)}:{' '}
+            {i.writeOffReason}
+          </Alert>
+        )}
+      </div>
+
+      <InvoiceDocument invoice={i} />
+      {showHistory && !draft && <History invoiceId={i.id} />}
+    </>
+  )
+}
+
+function Confirm({ title, text, action, danger = false, mutation, onCancel }) {
+  return (
+    <Card>
+      <p className="font-semibold">{title}</p>
+      <p className="mt-1 text-sm text-ink-soft">{text}</p>
+      {mutation.isError && (
+        <Alert tone="error" className="mt-3">
+          {mutation.error.fieldErrors?.[0]?.message ?? mutation.error.message}
+        </Alert>
+      )}
+      <div className="mt-4 flex gap-3">
+        <Button variant={danger ? 'danger' : 'primary'} loading={mutation.isPending} onClick={() => mutation.mutate()}>
+          {action}
+        </Button>
+        <Button variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </Card>
+  )
+}
+
+function ReasonForm({ kind, invoice, onDone, onCancel }) {
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState(null)
+  const isVoid = kind === 'void'
+  const submit = useMutation({
+    mutationFn: () => api(`/api/v1/invoices/${invoice.id}/${kind}`, { method: 'POST', body: { reason } }),
+    onSuccess: onDone,
+    onError: (e) => setError(e.fieldErrors?.[0]?.message ?? e.message),
+  })
+  return (
+    <Card>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!reason.trim()) setError('Give a reason. It is kept in the history.')
+          else submit.mutate()
+        }}
+        noValidate
+      >
+        <p className="font-semibold">{isVoid ? 'Void this invoice?' : 'Write off what is owed?'}</p>
+        <p className="mt-1 text-sm text-ink-soft">
+          {isVoid
+            ? 'Use this when the invoice should never have been sent. Its number stays used and it is kept for your records.'
+            : `Use this when you won’t be paid. ${formatMoney(invoice.balance, invoice.currency)} will be recorded as written off.`}
+        </p>
+        <TextAreaField
+          label="Reason"
+          rows={2}
+          className="mt-4"
+          value={reason}
+          error={error}
+          onChange={(e) => setReason(e.target.value)}
+        />
+        <div className="mt-4 flex gap-3">
+          <Button type="submit" variant="danger" loading={submit.isPending}>
+            {isVoid ? 'Void invoice' : 'Write off'}
+          </Button>
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+    </Card>
+  )
+}
+
+/** The invoice laid out like the PDF the customer receives. */
+export function InvoiceDocument({ invoice: i }) {
+  return (
+    <article aria-label="Invoice" className="rounded-xl border border-line bg-surface p-6 sm:p-10">
+      <div className="grid gap-8 sm:grid-cols-2">
+        <Party label="From" party={i.seller} />
+        <Party label="Bill to" party={i.buyer} />
+      </div>
+      <dl className="mt-8 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+        <Meta label="Number" value={i.number ?? 'Not issued yet'} />
+        <Meta label="Issue date" value={formatIsoDate(i.issueDate)} />
+        <Meta label="Due date" value={formatIsoDate(i.dueDate)} />
+        <Meta label="Reference" value={i.reference ?? '—'} />
+      </dl>
+
+      <div className="mt-8 overflow-x-auto">
+        <table className="w-full min-w-[36rem] text-sm">
+          <thead>
+            <tr className="border-b border-ink text-left text-xs tracking-wide text-ink-soft uppercase">
+              <th scope="col" className="py-2 pr-3 font-medium">
+                Description
+              </th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">
+                Qty
+              </th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">
+                Price
+              </th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">
+                Discount
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Tax
+              </th>
+              <th scope="col" className="py-2 pl-3 text-right font-medium">
+                Amount
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {i.lines.map((l, n) => (
+              <tr key={n} className="border-b border-line align-top">
+                <td className="py-2.5 pr-3">{l.description}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{trimNumber(l.quantity)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{formatMoney(l.unitPrice, i.currency)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">
+                  {Number(l.discountPercent) === 0 ? '' : `${trimNumber(l.discountPercent)}%`}
+                </td>
+                <td className="px-3 py-2.5">{l.taxCodeName ?? ''}</td>
+                <td className="py-2.5 pl-3 text-right tabular-nums">{formatMoney(l.net, i.currency)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <dl className="mt-6 ml-auto w-full max-w-sm space-y-1.5 text-sm">
+        <Total label="Subtotal" value={formatMoney(i.subtotal, i.currency)} />
+        {Number(i.discountTotal) !== 0 && (
+          <Total label="Discounts" value={`−${formatMoney(i.discountTotal, i.currency)}`} />
+        )}
+        {i.taxSummary.map((t) => (
+          <Total
+            key={`${t.name}-${t.rate}`}
+            label={`${t.name} ${trimRate(t.rate)}% on ${formatMoney(t.taxableAmount, i.currency)}`}
+            value={formatMoney(t.amount, i.currency)}
+          />
+        ))}
+        <div className="flex justify-between border-t border-ink pt-2 text-base font-semibold">
+          <dt>Total</dt>
+          <dd className="tabular-nums">{formatMoney(i.total, i.currency)}</dd>
+        </div>
+        {i.status === 'ISSUED' && (
+          <div className="flex justify-between font-medium">
+            <dt>Still owed</dt>
+            <dd className="tabular-nums">{formatMoney(i.balance, i.currency)}</dd>
+          </div>
+        )}
+      </dl>
+
+      {i.notes && (
+        <div className="mt-8 border-t border-line pt-4 text-sm">
+          <p className="text-xs font-medium tracking-wide text-ink-soft uppercase">Notes</p>
+          <p className="mt-1 whitespace-pre-wrap">{i.notes}</p>
+        </div>
+      )}
+    </article>
+  )
+}
+
+function Party({ label, party }) {
+  return (
+    <div className="text-sm">
+      <p className="text-xs font-medium tracking-wide text-ink-soft uppercase">{label}</p>
+      <p className="mt-1 font-semibold">{party.legalName ?? party.name}</p>
+      {party.address.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+      {party.taxNumber && <p className="text-ink-soft">Tax number: {party.taxNumber}</p>}
+      {party.email && <p className="text-ink-soft">{party.email}</p>}
+    </div>
+  )
+}
+
+function Meta({ label, value }) {
+  return (
+    <div>
+      <dt className="text-xs font-medium tracking-wide text-ink-soft uppercase">{label}</dt>
+      <dd className="mt-0.5 tabular-nums">{value}</dd>
+    </div>
+  )
+}
+
+function Total({ label, value }) {
+  return (
+    <div className="flex justify-between gap-4">
+      <dt className="text-ink-soft">{label}</dt>
+      <dd className="tabular-nums">{value}</dd>
+    </div>
+  )
+}
+
+function History({ invoiceId }) {
+  const events = useQuery({
+    queryKey: ['audit', 'invoice', invoiceId],
+    queryFn: () => api(`/api/v1/audit-events?targetId=${invoiceId}&size=50`),
+  })
+  return (
+    <Card title="History" className="mt-6">
+      {events.isPending && <InlineLoader />}
+      {events.isError && <Alert tone="error">{events.error.message}</Alert>}
+      {events.isSuccess && (
+        <ol className="space-y-2 text-sm">
+          {events.data.items.map((e) => (
+            <li key={e.id} className="flex flex-wrap justify-between gap-x-4">
+              <span>
+                <strong className="font-medium">{e.actorName ?? 'Someone'}</strong> {describeAuditEvent(e)}
+              </span>
+              <time dateTime={e.occurredAt} className="text-ink-soft">
+                {formatDateTime(e.occurredAt)}
+              </time>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Card>
+  )
+}
+
+function daysBetween(fromIso, toIso) {
+  const [a, b] = [fromIso, toIso].map((d) => {
+    const [y, m, day] = d.split('-').map(Number)
+    return Date.UTC(y, m - 1, day)
+  })
+  return Math.round((b - a) / 86_400_000)
+}
