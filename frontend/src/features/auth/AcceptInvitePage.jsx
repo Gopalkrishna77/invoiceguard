@@ -116,7 +116,12 @@ function AcceptForm({ token, invitation }) {
           </>
         ) : (
           <>
-            <TextField label="Your name" autoComplete="name" error={errors.fullName?.message} {...register('fullName')} />
+            <TextField
+              label="Your name"
+              autoComplete="name"
+              error={errors.fullName?.message}
+              {...register('fullName')}
+            />
             <TextField
               label="Choose a password"
               type="password"

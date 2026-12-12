@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
-import { mockApi, ownerMe, problem, renderRoute } from '../../test/render.jsx'
+import { dashboardHandlers, mockApi, ownerMe, problem, renderRoute } from '../../test/render.jsx'
 
 const notSignedIn = () => problem(401, 'Please sign in.')
 
@@ -63,7 +63,7 @@ describe('signing in', () => {
   })
 
   it('sends people who are already signed in past the sign-in page', async () => {
-    mockApi({ 'GET /api/v1/auth/me': ownerMe, 'GET /api/v1/members': { items: [], totalItems: 1 }, 'GET /api/v1/audit-events?size=5': { items: [] } })
+    mockApi({ 'GET /api/v1/auth/me': ownerMe, ...dashboardHandlers })
     const router = renderRoute('/login')
     expect(await screen.findByRole('heading', { name: 'Welcome, Ada' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')

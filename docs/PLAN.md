@@ -4,8 +4,8 @@ Update this file at the end of every session. It is the place to resume from.
 
 ## Now
 
-- **Stage:** milestone 2 done and running locally
-- **Next action:** milestone 3, customers and settings (company profile, logo, tax codes)
+- **Stage:** milestone 3 done and running locally
+- **Next action:** milestone 4, invoices (drafts, live totals, issuing with numbers, PDF, void, write-off)
 
 ## Milestones
 
@@ -51,6 +51,11 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-12 | Roles and permissions are checked on the server on every request, from the database, so changes apply immediately |
 | 2026-12-12 | Emails are captured in an outbox and shown in a local-only mailbox until milestone 6. **Milestone 8 must keep `APP_DEV_MAILBOX` off and turn `APP_REGISTRATION_ENABLED` off for the public demo** |
 | 2026-12-12 | Rate limits live in memory: fine for one server, but several servers would need a shared store |
+| 2026-12-12 | Browser tests run against the production build on ports 8081/5181 and the test database, so they work while the dev servers run |
+| 2026-12-12 | Logos are checked by content, size-limited before decoding, shrunk to at most 800×400 and re-drawn as PNG |
+| 2026-12-12 | Sales managers only see customers assigned to them; anything else answers "not found" |
+| 2026-12-12 | Tax rates are percentages with up to 4 decimals, sent as strings; invoices will copy them when issued |
+| 2026-12-12 | Front-end code is formatted with Prettier (`npm run format`) |
 
 ## Accounts needed
 
@@ -71,3 +76,5 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-12 | Local databases created; code pushed to GitHub | 6 back-end tests passed against local PostgreSQL 16 | Hosting moved to milestone 8 |
 | 2026-12-12 | Milestone 1 finished: all 4 GitHub checks green; Docker image ready in 30 s with 0.1 CPU and 512 MB | CI run 48959692253 | Real free-host wake-up time still to be measured in milestone 8 |
 | 2026-12-12 | Milestone 2: registration, sign-in, password reset, invitations, roles, team management, audit log, local mailbox, sign-in screens, app layout, dashboard, team and audit pages | 50 back-end, 20 front-end and 2 browser tests passed locally; screens checked on desktop and phone, light and dark | Invitation and reset emails are not really sent yet (milestone 6). Organisation settings page comes in milestone 3 |
+| 2026-12-12 | Fixed flaky browser tests: screens stuck after sign-in (cached data was removed while in use), a late sign-out redirect, and tests typing before the next page appeared | All 5 GitHub checks green | None known |
+| 2026-12-12 | Milestone 3: company profile and defaults, logo upload, tax codes with parts, customers with contacts, search, archive, account managers; new settings and customer screens | 74 back-end, 28 front-end and 3 browser tests passed locally; screens checked on desktop and phone | Customers can't be deleted, only archived (by design). Organisation time zone is stored but first used in milestone 4 |

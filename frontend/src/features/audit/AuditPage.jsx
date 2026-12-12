@@ -41,7 +41,10 @@ export function AuditPage() {
                 ))}
               </ol>
               {events.data.totalPages > 1 && (
-                <nav aria-label="Pages" className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
+                <nav
+                  aria-label="Pages"
+                  className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4"
+                >
                   <Button variant="secondary" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
                     Newer
                   </Button>

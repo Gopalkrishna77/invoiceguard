@@ -4,12 +4,20 @@ import { Link } from 'react-router'
 
 import { Alert, Card, InlineLoader, PageHeader } from '../../components/ui.jsx'
 import { api } from '../../lib/api.js'
+import { useOrganization } from '../../lib/reference.js'
 import { describeAuditEvent, formatDateTime, roleLabel } from '../../lib/labels.js'
 import { can, useMe } from '../auth/session.js'
 
 export function DashboardPage() {
   const { data: me } = useMe()
   const members = useQuery({ queryKey: ['members'], queryFn: () => api('/api/v1/members') })
+  const organization = useOrganization()
+  const taxCodes = useQuery({ queryKey: ['tax-codes', false], queryFn: () => api('/api/v1/tax-codes') })
+  const customers = useQuery({
+    queryKey: ['customers', { search: '', archived: false, page: 0 }],
+    queryFn: () => api('/api/v1/customers?q=&archived=false&page=0&size=25'),
+  })
+  const settings = can(me, 'MANAGE_SETTINGS')
   const firstName = me.user.fullName.split(' ')[0]
   const teamSize = members.data?.totalItems
 
@@ -26,8 +34,23 @@ export function DashboardPage() {
               title="Invite your team"
               action={can(me, 'MANAGE_TEAM') && { to: '/settings/team', label: 'Invite people' }}
             />
-            <Step title="Add your company details and tax codes" note="Coming in the next update" />
-            <Step title="Add a customer and send your first invoice" note="Coming soon" />
+            <Step
+              done={Boolean(organization.data?.profile.addressLine1)}
+              title="Add your company details"
+              note="Your address and tax number appear on invoices"
+              action={settings && { to: '/settings/organization', label: 'Add details' }}
+            />
+            <Step
+              done={taxCodes.data?.length > 0}
+              title="Set up your tax codes"
+              action={settings && { to: '/settings/tax', label: 'Add a tax code' }}
+            />
+            <Step
+              done={customers.data?.totalItems > 0}
+              title="Add your first customer"
+              action={can(me, 'EDIT_CUSTOMERS') && { to: '/customers/new', label: 'Add a customer' }}
+            />
+            <Step title="Send your first invoice" note="Coming in the next update" />
           </ol>
         </Card>
 
@@ -40,7 +63,10 @@ export function DashboardPage() {
               <p className="text-ink-soft">
                 {teamSize === 1 ? 'person' : 'people'} in {me.organization.name}
               </p>
-              <Link to="/settings/team" className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand">
+              <Link
+                to="/settings/team"
+                className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand"
+              >
                 See the team <ArrowRight aria-hidden="true" className="size-4" />
               </Link>
             </>

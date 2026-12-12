@@ -14,7 +14,10 @@ function menuLink(page, name) {
 
 async function linkFromMailbox(page, to) {
   await page.goto('/dev/mailbox')
-  const message = page.getByRole('listitem').filter({ hasText: `To ${to}` }).first()
+  const message = page
+    .getByRole('listitem')
+    .filter({ hasText: `To ${to}` })
+    .first()
   return message.getByRole('link').getAttribute('href')
 }
 

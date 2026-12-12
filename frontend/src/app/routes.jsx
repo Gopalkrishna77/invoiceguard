@@ -10,6 +10,10 @@ import { DashboardPage } from '../features/dashboard/DashboardPage.jsx'
 import { MailboxPage } from '../features/dev/MailboxPage.jsx'
 import { RequireAuth } from '../features/shell/AppShell.jsx'
 import { TeamPage } from '../features/team/TeamPage.jsx'
+import { CustomerPage } from '../features/customers/CustomerPage.jsx'
+import { CustomersPage } from '../features/customers/CustomersPage.jsx'
+import { OrganizationPage } from '../features/settings/OrganizationPage.jsx'
+import { TaxCodesPage } from '../features/settings/TaxCodesPage.jsx'
 import { PageHeader } from '../components/ui.jsx'
 
 const pages = [
@@ -29,6 +33,11 @@ const pages = [
     element: <RequireAuth />,
     children: [
       { index: true, element: <DashboardPage /> },
+      { path: 'customers', element: <CustomersPage /> },
+      { path: 'customers/new', element: <CustomerPage /> },
+      { path: 'customers/:id', element: <CustomerPage /> },
+      { path: 'settings/organization', element: <OrganizationPage /> },
+      { path: 'settings/tax', element: <TaxCodesPage /> },
       { path: 'settings/team', element: <TeamPage /> },
       { path: 'settings/audit', element: <AuditPage /> },
       { path: '*', element: <NotFoundPage /> },

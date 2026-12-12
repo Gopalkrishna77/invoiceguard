@@ -34,7 +34,8 @@ async function csrfToken() {
   return token
 }
 
-export async function api(path, { method = 'GET', body, signal } = {}) {
+/** Calls the API. Pass `body` for JSON, or `form` (a FormData) for file uploads. */
+export async function api(path, { method = 'GET', body, form, signal } = {}) {
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (method !== 'GET') {
@@ -45,7 +46,7 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
   const response = await fetch(path, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
     credentials: 'same-origin',
     signal,
   })

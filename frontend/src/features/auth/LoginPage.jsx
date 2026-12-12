@@ -42,7 +42,10 @@ export function LoginPage() {
       description="Welcome back."
       footer={
         <>
-          New to InvoiceGuard? <Link to="/register" className="font-medium text-brand underline">Create an account</Link>
+          New to InvoiceGuard?{' '}
+          <Link to="/register" className="font-medium text-brand underline">
+            Create an account
+          </Link>
         </>
       }
     >

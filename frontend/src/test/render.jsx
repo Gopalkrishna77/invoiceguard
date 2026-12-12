@@ -27,7 +27,10 @@ export function mockApi(handlers) {
 }
 
 export function problem(status, detail, extra = {}) {
-  return Response.json({ status, detail, ...extra }, { status, headers: { 'content-type': 'application/problem+json' } })
+  return Response.json(
+    { status, detail, ...extra },
+    { status, headers: { 'content-type': 'application/problem+json' } },
+  )
 }
 
 export function renderRoute(path) {
@@ -45,7 +48,22 @@ export const ownerMe = {
   user: { id: 'u1', fullName: 'Ada Owner', email: 'ada@example.test' },
   organization: { id: 'o1', name: 'Acme Studio' },
   role: 'OWNER',
-  permissions: ['MANAGE_TEAM', 'MANAGE_SETTINGS', 'VIEW_AUDIT_LOG'],
+  // Owners have every permission, as in Role.java.
+  permissions: [
+    'MANAGE_TEAM',
+    'MANAGE_SETTINGS',
+    'VIEW_ALL_CUSTOMERS',
+    'EDIT_CUSTOMERS',
+    'EDIT_DRAFT_INVOICES',
+    'ISSUE_INVOICES',
+    'VOID_INVOICES',
+    'RECORD_PAYMENTS',
+    'REVERSE_PAYMENTS',
+    'MANAGE_REMINDER_RULES',
+    'SEND_REMINDERS',
+    'VIEW_REPORTS',
+    'VIEW_AUDIT_LOG',
+  ],
   organizations: [{ id: 'o1', name: 'Acme Studio', role: 'OWNER' }],
 }
 
@@ -53,4 +71,46 @@ export const accountantMe = {
   ...ownerMe,
   role: 'ACCOUNTANT',
   permissions: ['VIEW_ALL_CUSTOMERS', 'VIEW_REPORTS', 'VIEW_AUDIT_LOG'],
+}
+
+export const reference = {
+  countries: [
+    { code: 'IN', name: 'India' },
+    { code: 'GB', name: 'United Kingdom' },
+  ],
+  currencies: [
+    { code: 'INR', name: 'Indian Rupee' },
+    { code: 'USD', name: 'US Dollar' },
+  ],
+  timeZones: ['Asia/Kolkata', 'Europe/London'],
+}
+
+export const organization = {
+  profile: {
+    name: 'Acme Studio',
+    legalName: null,
+    email: null,
+    phone: null,
+    website: null,
+    taxNumber: null,
+    addressLine1: null,
+    addressLine2: null,
+    city: null,
+    region: null,
+    postalCode: null,
+    countryCode: 'IN',
+    defaultCurrency: 'INR',
+    timeZone: 'Asia/Kolkata',
+    paymentTermsDays: 30,
+  },
+  hasLogo: false,
+}
+
+/** The requests the dashboard makes, answered with an empty organisation. */
+export const dashboardHandlers = {
+  'GET /api/v1/members': { items: [], totalItems: 1 },
+  'GET /api/v1/organization': organization,
+  'GET /api/v1/tax-codes': [],
+  'GET /api/v1/customers?q=&archived=false&page=0&size=25': { items: [], totalItems: 0, totalPages: 0 },
+  'GET /api/v1/audit-events?size=5': { items: [] },
 }

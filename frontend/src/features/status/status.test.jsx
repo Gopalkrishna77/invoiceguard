@@ -50,7 +50,10 @@ describe('WakeGate', () => {
   })
 
   it('explains the wait while the server is asleep', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
+    )
     renderGate()
     expect(screen.getByRole('heading', { name: 'Connecting to the server' })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Waking the server' }, { timeout: 4_500 })).toBeInTheDocument()

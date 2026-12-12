@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { Building2, LayoutDashboard, LogOut, Menu, ScrollText, Users, X } from 'lucide-react'
+import { Building2, Contact, LayoutDashboard, LogOut, Menu, Percent, ScrollText, Users, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
@@ -33,10 +33,22 @@ export function RequireAuth() {
 
 function navigationFor(me) {
   return [
-    { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-    { to: '/settings/team', label: 'Team', icon: Users },
-    can(me, 'VIEW_AUDIT_LOG') && { to: '/settings/audit', label: 'Audit log', icon: ScrollText },
-  ].filter(Boolean)
+    {
+      items: [
+        { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+        { to: '/customers', label: 'Customers', icon: Contact },
+      ],
+    },
+    {
+      title: 'Settings',
+      items: [
+        { to: '/settings/organization', label: 'Organisation', icon: Building2 },
+        { to: '/settings/tax', label: 'Tax codes', icon: Percent },
+        { to: '/settings/team', label: 'Team', icon: Users },
+        can(me, 'VIEW_AUDIT_LOG') && { to: '/settings/audit', label: 'Audit log', icon: ScrollText },
+      ].filter(Boolean),
+    },
+  ]
 }
 
 function AppShell({ me }) {
@@ -81,9 +93,21 @@ function MobileMenu({ me, onClose }) {
 
   return (
     <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-      <button type="button" aria-hidden="true" tabIndex={-1} className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <button
+        type="button"
+        aria-hidden="true"
+        tabIndex={-1}
+        className="absolute inset-0 bg-black/40"
+        onClick={onClose}
+      />
       <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface shadow-xl">
-        <Button ref={closeButton} variant="ghost" aria-label="Close menu" className="absolute top-3 right-3" onClick={onClose}>
+        <Button
+          ref={closeButton}
+          variant="ghost"
+          aria-label="Close menu"
+          className="absolute top-3 right-3"
+          onClick={onClose}
+        >
           <X aria-hidden="true" className="size-5" />
         </Button>
         {/* Choosing a page closes the menu. */}
@@ -102,26 +126,33 @@ function Sidebar({ me, onNavigate }) {
       </div>
       <OrganizationSwitcher me={me} />
 
-      <nav aria-label="Main" className="mt-6">
-        <ul className="space-y-1">
-          {navigationFor(me).map(({ to, label, icon: Icon, end }) => (
-            <li key={to}>
-              <NavLink
-                to={to}
-                end={end}
-                onClick={onNavigate}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                    isActive ? 'bg-brand/10 text-brand' : 'text-ink-soft hover:bg-ground hover:text-ink'
-                  }`
-                }
-              >
-                <Icon aria-hidden="true" className="size-4.5" />
-                {label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
+      <nav aria-label="Main" className="mt-6 space-y-6">
+        {navigationFor(me).map((group) => (
+          <div key={group.title ?? 'main'}>
+            {group.title && (
+              <p className="mb-1 px-3 text-xs font-semibold tracking-wide text-ink-soft uppercase">{group.title}</p>
+            )}
+            <ul className="space-y-1">
+              {group.items.map(({ to, label, icon: Icon, end }) => (
+                <li key={to}>
+                  <NavLink
+                    to={to}
+                    end={end}
+                    onClick={onNavigate}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                        isActive ? 'bg-brand/10 text-brand' : 'text-ink-soft hover:bg-ground hover:text-ink'
+                      }`
+                    }
+                  >
+                    <Icon aria-hidden="true" className="size-4.5" />
+                    {label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </nav>
 
       <div className="mt-auto border-t border-line px-2 pt-4">

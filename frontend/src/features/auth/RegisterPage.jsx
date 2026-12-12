@@ -11,7 +11,11 @@ import { AuthLayout } from './AuthLayout.jsx'
 import { useApplySignIn } from './session.js'
 
 const schema = z.object({
-  organizationName: z.string().trim().min(1, 'Enter your organisation’s name.').max(120, 'Use 120 characters or fewer.'),
+  organizationName: z
+    .string()
+    .trim()
+    .min(1, 'Enter your organisation’s name.')
+    .max(120, 'Use 120 characters or fewer.'),
   fullName: z.string().trim().min(1, 'Enter your name.').max(100, 'Use 100 characters or fewer.'),
   email: emailField,
   password: newPasswordField,
@@ -45,7 +49,10 @@ export function RegisterPage() {
       description="You’ll be the owner of a new organisation and can invite your team afterwards."
       footer={
         <>
-          Already have an account? <Link to="/login" className="font-medium text-brand underline">Sign in</Link>
+          Already have an account?{' '}
+          <Link to="/login" className="font-medium text-brand underline">
+            Sign in
+          </Link>
         </>
       }
     >

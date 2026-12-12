@@ -38,6 +38,28 @@ export function describeAuditEvent({ action, details = {} }) {
       return `restored ${details.member}’s access`
     case 'invitation.revoked':
       return `cancelled the invitation for ${details.email}`
+    case 'organization.updated':
+      return `updated the organisation’s ${listFields(details.fields)}`
+    case 'organization.logo_changed':
+      return 'changed the logo'
+    case 'organization.logo_removed':
+      return 'removed the logo'
+    case 'tax_code.created':
+      return `added the tax code ${details.name} (${trimRate(details.rate)}%)`
+    case 'tax_code.updated':
+      return `changed the tax code ${details.name} (${trimRate(details.rate)}%)`
+    case 'tax_code.archived':
+      return `archived the tax code ${details.name}`
+    case 'tax_code.restored':
+      return `restored the tax code ${details.name}`
+    case 'customer.created':
+      return `added the customer ${details.name}`
+    case 'customer.updated':
+      return `changed ${details.name}’s ${listFields(details.fields)}`
+    case 'customer.archived':
+      return `archived the customer ${details.name}`
+    case 'customer.restored':
+      return `restored the customer ${details.name}`
     case 'auth.signed_in':
       return 'signed in'
     case 'auth.password_reset':
@@ -45,6 +67,33 @@ export function describeAuditEvent({ action, details = {} }) {
     default:
       return action
   }
+}
+
+const FIELD_LABELS = {
+  displayName: 'name',
+  legalName: 'legal name',
+  taxNumber: 'tax number',
+  addressLine1: 'address',
+  addressLine2: 'address',
+  postalCode: 'postal code',
+  countryCode: 'country',
+  defaultCurrency: 'currency',
+  timeZone: 'time zone',
+  paymentTermsDays: 'payment terms',
+  accountManagerId: 'account manager',
+}
+
+function listFields(fields = []) {
+  const names = [...new Set(fields.map((f) => FIELD_LABELS[f] ?? f))]
+  if (names.length <= 1) return `${names[0] ?? 'details'}`
+  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+}
+
+/** "9.0000" becomes "9", "2.5000" becomes "2.5". */
+export function trimRate(rate) {
+  return String(rate)
+    .replace(/(\.\d*?)0+$/, '$1')
+    .replace(/\.$/, '')
 }
 
 function article(role) {
