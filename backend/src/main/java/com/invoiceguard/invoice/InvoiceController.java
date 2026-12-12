@@ -89,6 +89,22 @@ class InvoiceController {
 		return invoices.writeOff(member, id, body.reason());
 	}
 
+	@PostMapping("/api/v1/invoices/{id}/send")
+	InvoiceView send(CurrentMember member, @PathVariable UUID id, @Valid @RequestBody InvoiceDtos.SendRequest body) {
+		return invoices.send(member, id, body);
+	}
+
+	@PostMapping("/api/v1/invoices/{id}/portal-links")
+	@ResponseStatus(HttpStatus.CREATED)
+	PortalLinks.Link createLink(CurrentMember member, @PathVariable UUID id) {
+		return invoices.createLink(member, id);
+	}
+
+	@PostMapping("/api/v1/invoices/{id}/portal-links/revoke")
+	java.util.Map<String, Integer> revokeLinks(CurrentMember member, @PathVariable UUID id) {
+		return java.util.Map.of("revoked", invoices.revokeLinks(member, id));
+	}
+
 	@PostMapping("/api/v1/invoices/{id}/credit-notes")
 	InvoiceView creditNote(CurrentMember member, @PathVariable UUID id,
 			@Valid @RequestBody InvoiceDtos.CreditNoteRequest body) {

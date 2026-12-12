@@ -78,7 +78,16 @@ final class InvoiceDtos {
 	}
 
 	record Actions(boolean edit, boolean issue, boolean voidInvoice, boolean writeOff, boolean recordPayment,
-			boolean creditNote) {
+			boolean creditNote, boolean send) {
+	}
+
+	/** An email sent about this invoice: the invoice itself, or a reminder. */
+	record Delivery(String kind, String to, String status, Instant queuedAt, Instant sentAt) {
+	}
+
+	record SendRequest(
+			@jakarta.validation.constraints.NotBlank(message = "Enter the email address to send it to.") @jakarta.validation.constraints.Email(message = "Enter a valid email address.") @Size(max = 254) String to,
+			@Size(max = 1000, message = "Use 1000 characters or fewer.") String message) {
 	}
 
 	record CreditNoteRequest(
@@ -101,7 +110,7 @@ final class InvoiceDtos {
 			BigDecimal balance, List<PaymentLine> payments, List<CreditNoteView> creditNotes, Party seller,
 			Party buyer, Instant issuedAt,
 			Instant voidedAt, String voidReason, Instant writtenOffAt, BigDecimal writtenOffAmount,
-			String writeOffReason, long version, Actions actions) {
+			String writeOffReason, long version, Actions actions, List<Delivery> deliveries) {
 	}
 
 	record InvoiceSummary(UUID id, String number, Invoice.Status status, String displayStatus, CustomerRef customer,

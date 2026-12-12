@@ -1,0 +1,32 @@
+name: Daily reminders
+
+# Wakes the (free, sleeping) API once a day and runs the reminder job. It does nothing until
+# the repository has two secrets: API_ORIGIN (such as https://your-api.onrender.com) and
+# APP_JOBS_SECRET (the same value as the API's APP_JOBS_SECRET).
+on:
+  schedule:
+    - cron: '30 3 * * *' # 09:00 in India
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      API_ORIGIN: ${{ secrets.API_ORIGIN }}
+      JOB_SECRET: ${{ secrets.APP_JOBS_SECRET }}
+    steps:
+      - name: Call the job endpoint with a signed request
+        run: |
+          if [ -z "$API_ORIGIN" ] || [ -z "$JOB_SECRET" ]; then
+            echo "API_ORIGIN or APP_JOBS_SECRET is not set; nothing to do."
+            exit 0
+          fi
+          # The first call may wake the server, which can take a minute or two.
+          curl -fsS --retry 5 --retry-delay 20 --retry-all-errors --max-time 120 "$API_ORIGIN/health" > /dev/null
+          ts=$(date +%s)
+          sig=$(printf 'daily.%s' "$ts" | openssl dgst -sha256 -hmac "$JOB_SECRET" -hex | sed 's/^.* //')
+          curl -fsS --max-time 120 -X POST "$API_ORIGIN/api/v1/internal/jobs/daily" \
+            -H "X-Job-Timestamp: $ts" -H "X-Job-Signature: $sig"

@@ -46,3 +46,12 @@ app:
   registration-enabled: ${APP_REGISTRATION_ENABLED:true}
   # Shows every captured email, including password-reset links, to anyone. Local development only.
   dev-mailbox: ${APP_DEV_MAILBOX:false}
+  mail:
+    # "capture" keeps email in the database (see the dev mailbox); "brevo" sends it for real.
+    provider: ${APP_MAIL_PROVIDER:capture}
+    brevo-api-key: ${BREVO_API_KEY:}
+    from-email: ${APP_MAIL_FROM_EMAIL:}
+    from-name: ${APP_MAIL_FROM_NAME:InvoiceGuard}
+  jobs:
+    # Shared with the scheduler that calls /api/v1/internal/jobs/daily. Empty switches that endpoint off.
+    secret: ${APP_JOBS_SECRET:}

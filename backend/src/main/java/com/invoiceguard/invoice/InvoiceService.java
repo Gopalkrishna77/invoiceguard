@@ -28,6 +28,7 @@ import com.invoiceguard.identity.CurrentMember;
 import com.invoiceguard.identity.OrganizationProfile;
 import com.invoiceguard.identity.Organizations;
 import com.invoiceguard.identity.Permission;
+import com.invoiceguard.mail.MailOutbox;
 import com.invoiceguard.invoice.InvoiceDtos.Actions;
 import com.invoiceguard.invoice.InvoiceDtos.CustomerRef;
 import com.invoiceguard.invoice.InvoiceDtos.DraftRequest;
@@ -71,11 +72,15 @@ class InvoiceService {
 	private final JsonMapper json;
 	private final EntityManager entityManager;
 	private final CreditNoteRepository creditNotes;
+	private final MailOutbox mail;
+	private final PortalLinks portalLinks;
 
 	InvoiceService(InvoiceRepository invoices, Customers customers, TaxCodes taxCodes, Organizations organizations,
 			AuditLog audit, JdbcClient jdbc, JsonMapper json, EntityManager entityManager,
-			CreditNoteRepository creditNotes) {
+			CreditNoteRepository creditNotes, MailOutbox mail, PortalLinks portalLinks) {
 		this.creditNotes = creditNotes;
+		this.mail = mail;
+		this.portalLinks = portalLinks;
 		this.invoices = invoices;
 		this.customers = customers;
 		this.taxCodes = taxCodes;
@@ -274,6 +279,65 @@ class InvoiceService {
 	}
 
 	/**
+	 * Emails the invoice with a link where the customer can see it and download the PDF. The
+	 * email is queued in this transaction and delivered (or captured locally) afterwards.
+	 */
+	@Transactional
+	InvoiceView send(CurrentMember member, UUID id, InvoiceDtos.SendRequest body) {
+		member.require(Permission.ISSUE_INVOICES);
+		Invoice invoice = find(member, id);
+		if (invoice.getStatus() != Invoice.Status.ISSUED) {
+			throw ApiException.conflict("not_issued", "Only issued invoices can be sent.");
+		}
+		OrganizationProfile seller = json.readValue(invoice.getSellerSnapshot(), OrganizationProfile.class);
+		PortalLinks.Link link = portalLinks.create(member.organizationId(), id, member.userId());
+		String to = body.to().strip();
+		String amount = invoice.getCurrency() + " " + InvoicePdf.amount(invoice.balance(),
+				InvoiceCalculator.minorUnits(invoice.getCurrency()));
+		StringBuilder text = new StringBuilder("Hello,\n\n");
+		if (body.message() != null && !body.message().isBlank()) {
+			text.append(body.message().strip()).append("\n\n");
+		}
+		text.append("Please find invoice ").append(invoice.getNumber()).append(" from ").append(seller.name())
+			.append(" for ").append(amount).append(", due on ")
+			.append(java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH).format(invoice.getDueDate()))
+			.append(".\n\nView and download it here (the link works for 60 days):\n\n")
+			.append(link.url())
+			.append("\n\nThank you,\n")
+			.append(seller.name())
+			.append('\n');
+		mail.enqueue(member.organizationId(), id, "invoice", to,
+				"Invoice " + invoice.getNumber() + " from " + seller.name(), text.toString());
+		audit.record(member.organizationId(), member.userId(), "invoice.sent", "invoice", id,
+				Map.of("number", invoice.getNumber(), "to", to));
+		return view(member, invoice);
+	}
+
+	/** A link to copy and share by other means, such as a chat message. */
+	@Transactional
+	PortalLinks.Link createLink(CurrentMember member, UUID id) {
+		member.require(Permission.ISSUE_INVOICES);
+		Invoice invoice = find(member, id);
+		if (invoice.getStatus() == Invoice.Status.DRAFT) {
+			throw ApiException.conflict("not_issued", "Drafts can’t be shared. Issue the invoice first.");
+		}
+		PortalLinks.Link link = portalLinks.create(member.organizationId(), id, member.userId());
+		audit.record(member.organizationId(), member.userId(), "invoice.link_created", "invoice", id,
+				Map.of("number", invoice.getNumber()));
+		return link;
+	}
+
+	@Transactional
+	int revokeLinks(CurrentMember member, UUID id) {
+		member.require(Permission.ISSUE_INVOICES);
+		Invoice invoice = find(member, id);
+		int revoked = portalLinks.revokeAll(member.organizationId(), id);
+		audit.record(member.organizationId(), member.userId(), "invoice.links_revoked", "invoice", id,
+				Map.of("number", String.valueOf(invoice.getNumber()), "count", revoked));
+		return revoked;
+	}
+
+	/**
 	 * Reduces what is owed, for example after agreeing a discount on a disputed invoice. With no
 	 * amount, credits everything still owed.
 	 */
@@ -458,7 +522,38 @@ class InvoiceService {
 			seller = party(json.readValue(i.getSellerSnapshot(), OrganizationProfile.class));
 			buyer = party(json.readValue(i.getBuyerSnapshot(), BuyerSnapshot.class));
 		}
+		boolean live = i.getStatus() == Invoice.Status.ISSUED;
+		boolean owed = live && i.balance().signum() > 0;
+		Actions actions = new Actions(draft && member.can(Permission.EDIT_DRAFT_INVOICES),
+				draft && member.can(Permission.ISSUE_INVOICES),
+				live && !i.hasSettlements() && member.can(Permission.VOID_INVOICES),
+				owed && member.can(Permission.VOID_INVOICES), owed && member.can(Permission.RECORD_PAYMENTS),
+				owed && member.can(Permission.VOID_INVOICES), live && member.can(Permission.ISSUE_INVOICES));
+		List<InvoiceDtos.Delivery> deliveries = draft ? List.of()
+				: mail.forInvoice(i.getOrganizationId(), i.getId())
+					.stream()
+					.map(m -> new InvoiceDtos.Delivery(m.kind(), m.to(), m.status(), m.createdAt(), m.sentAt()))
+					.toList();
+		return build(i, today, seller, buyer, actions, deliveries);
+	}
 
+	/**
+	 * What a customer sees through their link: the issued invoice as it was sent, with no
+	 * internal actions or email history.
+	 */
+	InvoiceView publicView(Invoice i) {
+		if (i.getStatus() == Invoice.Status.DRAFT) {
+			throw new IllegalStateException("Drafts are never shown to customers");
+		}
+		return build(i, organizations.today(i.getOrganizationId()),
+				party(json.readValue(i.getSellerSnapshot(), OrganizationProfile.class)),
+				party(json.readValue(i.getBuyerSnapshot(), BuyerSnapshot.class)),
+				new Actions(false, false, false, false, false, false, false), List.of());
+	}
+
+	private InvoiceView build(Invoice i, LocalDate today, Party seller, Party buyer, Actions actions,
+			List<InvoiceDtos.Delivery> deliveries) {
+		boolean draft = i.getStatus() == Invoice.Status.DRAFT;
 		List<Invoice.LineTax> taxes = i.getLineTaxes();
 		List<LineView> lines = new ArrayList<>();
 		List<Invoice.Line> stored = i.getLines();
@@ -483,13 +578,6 @@ class InvoiceService {
 							prev.amount().add(money(t.amount(), i))));
 		}
 
-		boolean live = i.getStatus() == Invoice.Status.ISSUED;
-		boolean owed = live && i.balance().signum() > 0;
-		Actions actions = new Actions(draft && member.can(Permission.EDIT_DRAFT_INVOICES),
-				draft && member.can(Permission.ISSUE_INVOICES),
-				live && !i.hasSettlements() && member.can(Permission.VOID_INVOICES),
-				owed && member.can(Permission.VOID_INVOICES), owed && member.can(Permission.RECORD_PAYMENTS),
-				owed && member.can(Permission.VOID_INVOICES));
 		return new InvoiceView(i.getId(), i.getNumber(), i.getStatus(), displayStatus(i, today),
 				new CustomerRef(i.getCustomerId(), customerName(i)), i.getCurrency(), i.getIssueDate(),
 				i.getDueDate(), i.getReference(), i.getNotes(), lines, money(i.getSubtotal(), i),
@@ -498,7 +586,7 @@ class InvoiceService {
 				money(i.balance(), i), paymentsOf(i), creditNotesOf(i), seller, buyer, i.getIssuedAt(), i.getVoidedAt(),
 				i.getVoidReason(), i.getWrittenOffAt(),
 				i.getWrittenOffAmount() == null ? null : money(i.getWrittenOffAmount(), i), i.getWriteOffReason(),
-				i.getVersion(), actions);
+				i.getVersion(), actions, draft ? List.of() : deliveries);
 	}
 
 	private List<InvoiceDtos.PaymentLine> paymentsOf(Invoice i) {

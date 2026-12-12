@@ -34,7 +34,8 @@ import jakarta.servlet.http.Cookie;
  * settings cannot change test results.
  */
 @SpringBootTest(properties = { "app.web-origin=https://web.example.test", "app.version=0123456789abcdef",
-		"app.dev-mailbox=true", "app.registration-enabled=true" })
+		"app.dev-mailbox=true", "app.registration-enabled=true", "app.scheduling=false",
+		"app.jobs.secret=test-job-secret" })
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 public abstract class IntegrationTest {
@@ -55,7 +56,7 @@ public abstract class IntegrationTest {
 	@BeforeEach
 	void emptyDatabase() {
 		jdbc.sql("""
-				TRUNCATE payment_allocation, payment, credit_note, credit_note_number_sequence, invoice_line_tax, invoice_line, invoice, invoice_number_sequence, audit_event, email_message, password_reset_token, invitation, customer_contact, customer,
+				TRUNCATE reminder, reminder_rule, portal_link, payment_allocation, payment, credit_note, credit_note_number_sequence, invoice_line_tax, invoice_line, invoice, invoice_number_sequence, audit_event, email_message, password_reset_token, invitation, customer_contact, customer,
 				         tax_component, tax_code, organization_logo, membership, app_user, organization,
 				         spring_session_attributes, spring_session CASCADE
 				""").update();

@@ -35,7 +35,8 @@ class SecurityConfig implements WebMvcConfigurer {
 	/** Endpoints anyone may call. Everything else needs a signed-in session. */
 	private static final String[] PUBLIC_POSTS = { "/api/v1/auth/register", "/api/v1/auth/login",
 			"/api/v1/auth/forgot-password", "/api/v1/auth/reset-password", "/api/v1/invitations/lookup",
-			"/api/v1/invitations/accept" };
+			"/api/v1/invitations/accept", "/api/v1/portal/invoice", "/api/v1/portal/invoice/pdf",
+			"/api/v1/internal/jobs/daily" };
 
 	private final CurrentMemberResolver currentMemberResolver;
 
@@ -47,7 +48,8 @@ class SecurityConfig implements WebMvcConfigurer {
 	SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contextRepository) {
 		http.securityContext(c -> c.securityContextRepository(contextRepository))
 			// Double-submit cookie: the web app copies the XSRF-TOKEN cookie into the X-XSRF-TOKEN header.
-			.csrf(c -> c.spa())
+			// The daily job is called by a scheduler, not a browser; it proves itself with a signature instead.
+			.csrf(c -> c.spa().ignoringRequestMatchers("/api/v1/internal/**"))
 			.addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
 			.authorizeHttpRequests(a -> a.requestMatchers(HttpMethod.GET, "/health", "/api/v1/status", "/api/v1/dev/mailbox")
 				.permitAll()
