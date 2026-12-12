@@ -180,7 +180,32 @@ class CustomerService {
 					.stream()
 					.map(x -> new ContactView(x.name(), x.email(), x.phone(), x.jobTitle(), x.billing()))
 					.toList(),
-				c.isArchived(), editable, c.getCreatedAt(), c.getUpdatedAt());
+				c.isArchived(), editable, account(member, c), c.getCreatedAt(), c.getUpdatedAt());
+	}
+
+	private CustomerController.Account account(CurrentMember member, Customer c) {
+		int places = com.invoiceguard.invoice.InvoiceCalculator.minorUnits(c.details().currency());
+		var today = java.time.LocalDate.now(java.time.ZoneId.of(jdbc
+			.sql("SELECT time_zone FROM organization WHERE id = :org")
+			.param("org", member.organizationId())
+			.query(String.class)
+			.single()));
+		return jdbc.sql("""
+				SELECT coalesce(sum(total - amount_paid - amount_credited), 0) AS outstanding,
+				       coalesce(sum(total - amount_paid - amount_credited) FILTER (WHERE due_date < :today), 0) AS overdue,
+				       count(*) FILTER (WHERE total - amount_paid - amount_credited > 0) AS open_invoices,
+				       (SELECT coalesce(sum(unallocated), 0) FROM payment
+				        WHERE organization_id = :org AND customer_id = :customer AND status = 'RECORDED') AS credit
+				FROM invoice
+				WHERE organization_id = :org AND customer_id = :customer AND status = 'ISSUED'
+				""")
+			.param("org", member.organizationId())
+			.param("customer", c.getId())
+			.param("today", today)
+			.query((rs, n) -> new CustomerController.Account(rs.getBigDecimal("outstanding").setScale(places),
+					rs.getBigDecimal("overdue").setScale(places), rs.getBigDecimal("credit").setScale(places),
+					rs.getInt("open_invoices")))
+			.single();
 	}
 
 	private Map<UUID, String> memberNames(UUID organizationId, Collection<UUID> membershipIds) {

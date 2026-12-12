@@ -113,6 +113,12 @@ public class Invoice {
 	@Column(precision = 19, scale = 4)
 	private BigDecimal writtenOffAmount;
 
+	@Column(precision = 19, scale = 4)
+	private BigDecimal amountPaid = BigDecimal.ZERO;
+
+	@Column(precision = 19, scale = 4)
+	private BigDecimal amountCredited = BigDecimal.ZERO;
+
 	private String writeOffReason;
 
 	private UUID createdBy;
@@ -194,9 +200,51 @@ public class Invoice {
 		}
 	}
 
-	/** What is still owed. Payments arrive in milestone 5; until then it is the total of a live invoice. */
+	/** What is still owed: the total less payments and credit notes. Only live invoices are owed. */
 	public BigDecimal balance() {
-		return status == Status.ISSUED ? total : BigDecimal.ZERO.setScale(total.scale());
+		return status == Status.ISSUED ? total.subtract(amountPaid).subtract(amountCredited)
+				: BigDecimal.ZERO.setScale(total.scale());
+	}
+
+	/** True once any payment or credit note has been applied. */
+	public boolean hasSettlements() {
+		return amountPaid.signum() != 0 || amountCredited.signum() != 0;
+	}
+
+	/** Applies part of a payment. The caller must hold a lock on this invoice. */
+	public void applyPayment(BigDecimal amount) {
+		requireOwed(amount);
+		this.amountPaid = amountPaid.add(amount);
+		this.updatedAt = Instant.now();
+	}
+
+	/** Takes back part of a reversed payment. The caller must hold a lock on this invoice. */
+	public void removePayment(BigDecimal amount) {
+		if (status != Status.ISSUED || amount.compareTo(amountPaid) > 0) {
+			throw new IllegalStateException("Cannot remove more than was paid");
+		}
+		this.amountPaid = amountPaid.subtract(amount);
+		this.updatedAt = Instant.now();
+	}
+
+	void applyCredit(BigDecimal amount) {
+		requireOwed(amount);
+		this.amountCredited = amountCredited.add(amount);
+		this.updatedAt = Instant.now();
+	}
+
+	private void requireOwed(BigDecimal amount) {
+		if (status != Status.ISSUED || amount.signum() <= 0 || amount.compareTo(balance()) > 0) {
+			throw new IllegalStateException("Amount is not owed on this invoice");
+		}
+	}
+
+	public BigDecimal getAmountPaid() {
+		return amountPaid;
+	}
+
+	public BigDecimal getAmountCredited() {
+		return amountCredited;
 	}
 
 	public UUID getId() {

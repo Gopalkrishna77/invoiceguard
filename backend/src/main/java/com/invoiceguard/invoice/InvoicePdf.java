@@ -161,7 +161,22 @@ class InvoicePdf {
 			.append(e(i.currency()))
 			.append("</td><td class=\"num\">")
 			.append(amount(i.total(), i.total().scale()))
-			.append("</td></tr></table>");
+			.append("</td></tr>");
+		if (i.amountPaid().signum() != 0 || i.amountCredited().signum() != 0) {
+			if (i.amountPaid().signum() != 0) {
+				h.append("<tr><td>Paid</td><td class=\"num\">\u2212").append(amount(i.amountPaid(), i.amountPaid().scale()))
+					.append("</td></tr>");
+			}
+			if (i.amountCredited().signum() != 0) {
+				h.append("<tr><td>Credited</td><td class=\"num\">\u2212")
+					.append(amount(i.amountCredited(), i.amountCredited().scale()))
+					.append("</td></tr>");
+			}
+			h.append("<tr class=\"grand\"><td>Balance due</td><td class=\"num\">")
+				.append(amount(i.balance(), i.balance().scale()))
+				.append("</td></tr>");
+		}
+		h.append("</table>");
 
 		if (i.notes() != null) {
 			h.append("<div class=\"notes\"><div class=\"label\">Notes</div>").append(e(i.notes())).append("</div>");

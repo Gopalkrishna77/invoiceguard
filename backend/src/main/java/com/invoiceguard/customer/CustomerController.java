@@ -64,11 +64,16 @@ class CustomerController {
 	record AccountManager(UUID id, String name) {
 	}
 
+	/** What the customer owes and holds, in their currency. */
+	record Account(java.math.BigDecimal outstanding, java.math.BigDecimal overdue, java.math.BigDecimal credit,
+			int openInvoices) {
+	}
+
 	record CustomerView(UUID id, String displayName, String legalName, String email, String phone, String taxNumber,
 			String addressLine1, String addressLine2, String city, String region, String postalCode,
 			String countryCode, String currency, Integer paymentTermsDays, int effectivePaymentTermsDays,
 			String notes, AccountManager accountManager, List<ContactView> contacts, boolean archived,
-			boolean editable, Instant createdAt, Instant updatedAt) {
+			boolean editable, Account account, Instant createdAt, Instant updatedAt) {
 	}
 
 	record CustomerSummary(UUID id, String displayName, String email, String city, String countryCode,

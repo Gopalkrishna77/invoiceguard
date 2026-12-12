@@ -77,13 +77,29 @@ final class InvoiceDtos {
 	record CustomerRef(UUID id, String name) {
 	}
 
-	record Actions(boolean edit, boolean issue, boolean voidInvoice, boolean writeOff) {
+	record Actions(boolean edit, boolean issue, boolean voidInvoice, boolean writeOff, boolean recordPayment,
+			boolean creditNote) {
+	}
+
+	record CreditNoteRequest(
+			@DecimalMin(value = "0", inclusive = false, message = "Enter an amount above zero.") @Digits(integer = 15, fraction = 4, message = "Use at most 4 decimal places.") BigDecimal amount,
+			@NotBlank(message = "Give a reason. It is printed on the credit note and kept in the history.") @Size(max = 500, message = "Use 500 characters or fewer.") String reason) {
+	}
+
+	/** A payment applied to this invoice; reversed ones are listed but no longer count. */
+	record PaymentLine(UUID paymentId, LocalDate receivedOn, String method, String reference, BigDecimal amount,
+			boolean reversed) {
+	}
+
+	record CreditNoteView(UUID id, String number, BigDecimal amount, String reason, Instant issuedAt) {
 	}
 
 	record InvoiceView(UUID id, String number, Invoice.Status status, String displayStatus, CustomerRef customer,
 			String currency, LocalDate issueDate, LocalDate dueDate, String reference, String notes,
 			List<LineView> lines, BigDecimal subtotal, BigDecimal discountTotal, List<SummaryView> taxSummary,
-			BigDecimal taxTotal, BigDecimal total, BigDecimal balance, Party seller, Party buyer, Instant issuedAt,
+			BigDecimal taxTotal, BigDecimal total, BigDecimal amountPaid, BigDecimal amountCredited,
+			BigDecimal balance, List<PaymentLine> payments, List<CreditNoteView> creditNotes, Party seller,
+			Party buyer, Instant issuedAt,
 			Instant voidedAt, String voidReason, Instant writtenOffAt, BigDecimal writtenOffAmount,
 			String writeOffReason, long version, Actions actions) {
 	}

@@ -70,9 +70,12 @@ class InvoiceService {
 	private final JdbcClient jdbc;
 	private final JsonMapper json;
 	private final EntityManager entityManager;
+	private final CreditNoteRepository creditNotes;
 
 	InvoiceService(InvoiceRepository invoices, Customers customers, TaxCodes taxCodes, Organizations organizations,
-			AuditLog audit, JdbcClient jdbc, JsonMapper json, EntityManager entityManager) {
+			AuditLog audit, JdbcClient jdbc, JsonMapper json, EntityManager entityManager,
+			CreditNoteRepository creditNotes) {
+		this.creditNotes = creditNotes;
 		this.invoices = invoices;
 		this.customers = customers;
 		this.taxCodes = taxCodes;
@@ -90,7 +93,7 @@ class InvoiceService {
 			int size) {
 		Set<Invoice.Status> statuses = switch (filter) {
 			case "DRAFT" -> EnumSet.of(Invoice.Status.DRAFT);
-			case "OUTSTANDING", "OVERDUE" -> EnumSet.of(Invoice.Status.ISSUED);
+			case "OUTSTANDING", "OVERDUE", "PAID" -> EnumSet.of(Invoice.Status.ISSUED);
 			case "VOID" -> EnumSet.of(Invoice.Status.VOID);
 			case "WRITTEN_OFF" -> EnumSet.of(Invoice.Status.WRITTEN_OFF);
 			default -> EnumSet.allOf(Invoice.Status.class);
@@ -98,7 +101,12 @@ class InvoiceService {
 		LocalDate today = organizations.today(member.organizationId());
 		var result = invoices.search(member.organizationId(), !Customers.seesAll(member), member.membershipId(),
 				customerId == null, customerId == null ? new UUID(0, 0) : customerId, statuses,
-				"OVERDUE".equals(filter), today, Text.likePattern(query),
+				"OVERDUE".equals(filter),
+				switch (filter) {
+					case "OUTSTANDING", "OVERDUE" -> "OPEN";
+					case "PAID" -> "SETTLED";
+					default -> "ANY";
+				}, today, Text.likePattern(query),
 				PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100),
 						Sort.by(Sort.Order.desc("issueDate"), Sort.Order.desc("createdAt"))));
 		Map<UUID, String> names = customerNames(member.organizationId(),
@@ -240,6 +248,10 @@ class InvoiceService {
 		if (invoice.getStatus() != Invoice.Status.ISSUED) {
 			throw ApiException.conflict("not_issued", "Only issued invoices can be voided.");
 		}
+		if (invoice.hasSettlements()) {
+			throw ApiException.conflict("has_settlements",
+					"Payments or credit notes are recorded against this invoice. Reverse the payments, or issue a credit note for the rest, instead of voiding.");
+		}
 		invoice.voidIt(reason.strip(), member.userId());
 		entityManager.flush();
 		audit.record(member.organizationId(), member.userId(), "invoice.voided", "invoice", id,
@@ -252,7 +264,7 @@ class InvoiceService {
 		member.require(Permission.VOID_INVOICES);
 		find(member, id);
 		Invoice invoice = invoices.lock(id, member.organizationId()).orElseThrow();
-		if (invoice.getStatus() != Invoice.Status.ISSUED) {
+		if (invoice.getStatus() != Invoice.Status.ISSUED || invoice.balance().signum() == 0) {
 			throw ApiException.conflict("not_issued", "Only issued invoices with money owed can be written off.");
 		}
 		BigDecimal amount = invoice.balance();
@@ -265,16 +277,55 @@ class InvoiceService {
 	}
 
 	/**
+	 * Reduces what is owed, for example after agreeing a discount on a disputed invoice. With no
+	 * amount, credits everything still owed.
+	 */
+	@Transactional
+	InvoiceView creditNote(CurrentMember member, UUID id, InvoiceDtos.CreditNoteRequest body) {
+		member.require(Permission.VOID_INVOICES);
+		find(member, id);
+		Invoice invoice = invoices.lock(id, member.organizationId()).orElseThrow();
+		if (invoice.getStatus() != Invoice.Status.ISSUED || invoice.balance().signum() == 0) {
+			throw ApiException.conflict("not_owed", "Credit notes can only reduce what is still owed on an issued invoice.");
+		}
+		BigDecimal amount = body.amount() == null ? invoice.balance() : body.amount().setScale(4);
+		int places = InvoiceCalculator.minorUnits(invoice.getCurrency());
+		if (amount.stripTrailingZeros().scale() > places) {
+			throw ApiException.field(HttpStatus.BAD_REQUEST, "too_many_decimals", "amount",
+					invoice.getCurrency() + " amounts have at most " + places + " decimal places.");
+		}
+		if (amount.compareTo(invoice.balance()) > 0) {
+			throw ApiException.field(HttpStatus.BAD_REQUEST, "more_than_owed", "amount",
+					"That is more than the " + money(invoice.balance(), invoice).toPlainString() + " still owed.");
+		}
+		invoice.applyCredit(amount);
+		String number = nextNumber("credit_note_number_sequence", member.organizationId(), "CN-");
+		CreditNote note = creditNotes.save(new CreditNote(member.organizationId(), id, number, invoice.getCurrency(),
+				amount, body.reason().strip(), member.userId()));
+		entityManager.flush();
+		audit.record(member.organizationId(), member.userId(), "invoice.credited", "invoice", id,
+				Map.of("number", invoice.getNumber(), "creditNote", note.getNumber(), "amount",
+						money(amount, invoice).toPlainString(), "currency", invoice.getCurrency(), "reason",
+						body.reason().strip()));
+		return view(member, invoice);
+	}
+
+	/**
 	 * Takes the next number from the organisation's counter. The counter row stays locked until
 	 * this transaction ends, so concurrent issues wait their turn, and a rollback gives the
 	 * number back.
 	 */
 	private String nextNumber(UUID organizationId, String prefix) {
+		return nextNumber("invoice_number_sequence", organizationId, prefix);
+	}
+
+	/** {@code table} is one of our own counter tables, never user input. */
+	private String nextNumber(String table, UUID organizationId, String prefix) {
 		long value = jdbc.sql("""
-				INSERT INTO invoice_number_sequence (organization_id, next_value) VALUES (:org, 2)
-				ON CONFLICT (organization_id) DO UPDATE SET next_value = invoice_number_sequence.next_value + 1
+				INSERT INTO %1$s (organization_id, next_value) VALUES (:org, 2)
+				ON CONFLICT (organization_id) DO UPDATE SET next_value = %1$s.next_value + 1
 				RETURNING next_value - 1
-				""").param("org", organizationId).query(Long.class).single();
+				""".formatted(table)).param("org", organizationId).query(Long.class).single();
 		return prefix + String.format(Locale.ROOT, "%05d", value);
 	}
 
@@ -371,13 +422,14 @@ class InvoiceService {
 	}
 
 	/**
-	 * DRAFT, ISSUED, OVERDUE, PAID, VOID or WRITTEN_OFF. Only the first, second, fifth and sixth
-	 * are stored; the others are worked out, so they can never be out of date.
+	 * DRAFT, ISSUED, PARTIALLY_PAID, OVERDUE, PAID, VOID or WRITTEN_OFF. Only DRAFT, ISSUED, VOID
+	 * and WRITTEN_OFF are stored; the others are worked out, so they can never be out of date.
 	 */
 	static String displayStatus(Invoice i, LocalDate today) {
 		return switch (i.getStatus()) {
 			case DRAFT, VOID, WRITTEN_OFF -> i.getStatus().name();
-			case ISSUED -> i.balance().signum() == 0 ? "PAID" : i.getDueDate().isBefore(today) ? "OVERDUE" : "ISSUED";
+			case ISSUED -> i.balance().signum() == 0 ? "PAID"
+					: i.getDueDate().isBefore(today) ? "OVERDUE" : i.hasSettlements() ? "PARTIALLY_PAID" : "ISSUED";
 		};
 	}
 
@@ -420,19 +472,48 @@ class InvoiceService {
 							prev.amount().add(money(t.amount(), i))));
 		}
 
-		boolean visibleToAll = Customers.seesAll(member);
+		boolean live = i.getStatus() == Invoice.Status.ISSUED;
+		boolean owed = live && i.balance().signum() > 0;
 		Actions actions = new Actions(draft && member.can(Permission.EDIT_DRAFT_INVOICES),
 				draft && member.can(Permission.ISSUE_INVOICES),
-				i.getStatus() == Invoice.Status.ISSUED && member.can(Permission.VOID_INVOICES) && visibleToAll,
-				i.getStatus() == Invoice.Status.ISSUED && member.can(Permission.VOID_INVOICES) && visibleToAll);
+				live && !i.hasSettlements() && member.can(Permission.VOID_INVOICES),
+				owed && member.can(Permission.VOID_INVOICES), owed && member.can(Permission.RECORD_PAYMENTS),
+				owed && member.can(Permission.VOID_INVOICES));
 		return new InvoiceView(i.getId(), i.getNumber(), i.getStatus(), displayStatus(i, today),
 				new CustomerRef(i.getCustomerId(), customerName(i)), i.getCurrency(), i.getIssueDate(),
 				i.getDueDate(), i.getReference(), i.getNotes(), lines, money(i.getSubtotal(), i),
 				money(i.getDiscountTotal(), i), List.copyOf(summary.values()), money(i.getTaxTotal(), i),
-				money(i.getTotal(), i), money(i.balance(), i), seller, buyer, i.getIssuedAt(), i.getVoidedAt(),
+				money(i.getTotal(), i), money(i.getAmountPaid(), i), money(i.getAmountCredited(), i),
+				money(i.balance(), i), paymentsOf(i), creditNotesOf(i), seller, buyer, i.getIssuedAt(), i.getVoidedAt(),
 				i.getVoidReason(), i.getWrittenOffAt(),
 				i.getWrittenOffAmount() == null ? null : money(i.getWrittenOffAmount(), i), i.getWriteOffReason(),
 				i.getVersion(), actions);
+	}
+
+	private List<InvoiceDtos.PaymentLine> paymentsOf(Invoice i) {
+		return jdbc.sql("""
+				SELECT p.id, p.received_on, p.method, p.reference, a.amount, p.status
+				FROM payment_allocation a JOIN payment p ON p.id = a.payment_id
+				WHERE a.invoice_id = :invoice AND a.organization_id = :org
+				ORDER BY p.received_on, a.created_at
+				""")
+			.param("invoice", i.getId())
+			.param("org", i.getOrganizationId())
+			.query((rs, n) -> new InvoiceDtos.PaymentLine(rs.getObject(1, UUID.class), rs.getObject(2, LocalDate.class),
+					rs.getString(3), rs.getString(4), money(rs.getBigDecimal(5), i), "REVERSED".equals(rs.getString(6))))
+			.list();
+	}
+
+	private List<InvoiceDtos.CreditNoteView> creditNotesOf(Invoice i) {
+		return jdbc.sql("""
+				SELECT id, number, amount, reason, issued_at FROM credit_note
+				WHERE invoice_id = :invoice AND organization_id = :org ORDER BY issued_at
+				""")
+			.param("invoice", i.getId())
+			.param("org", i.getOrganizationId())
+			.query((rs, n) -> new InvoiceDtos.CreditNoteView(rs.getObject(1, UUID.class), rs.getString(2),
+					money(rs.getBigDecimal(3), i), rs.getString(4), rs.getTimestamp(5).toInstant()))
+			.list();
 	}
 
 	/** Amounts are stored with 4 decimals; shown with the currency's own number of places. */

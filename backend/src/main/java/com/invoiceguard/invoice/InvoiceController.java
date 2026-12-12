@@ -89,6 +89,12 @@ class InvoiceController {
 		return invoices.writeOff(member, id, body.reason());
 	}
 
+	@PostMapping("/api/v1/invoices/{id}/credit-notes")
+	InvoiceView creditNote(CurrentMember member, @PathVariable UUID id,
+			@Valid @RequestBody InvoiceDtos.CreditNoteRequest body) {
+		return invoices.creditNote(member, id, body);
+	}
+
 	@GetMapping("/api/v1/invoices/{id}/pdf")
 	ResponseEntity<byte[]> pdf(CurrentMember member, @PathVariable UUID id) {
 		InvoiceView invoice = invoices.get(member, id);

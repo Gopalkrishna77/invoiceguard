@@ -29,11 +29,26 @@ interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
 			  and (:anyCustomer = true or i.customerId = :customerId)
 			  and i.status in :statuses
 			  and (:overdueOnly = false or i.dueDate < :today)
+			  and (:owed = 'ANY'
+			       or (:owed = 'OPEN' and i.total - i.amountPaid - i.amountCredited > 0)
+			       or (:owed = 'SETTLED' and i.total - i.amountPaid - i.amountCredited = 0))
 			  and (:pattern = '%%'
 			       or lower(coalesce(i.number, '')) like :pattern escape '\\'
 			       or lower(c.displayName) like :pattern escape '\\')
 			""")
 	Page<Invoice> search(UUID organizationId, boolean onlyManagedBy, UUID managerId, boolean anyCustomer,
-			UUID customerId, Collection<Invoice.Status> statuses, boolean overdueOnly, LocalDate today, String pattern,
-			Pageable pageable);
+			UUID customerId, Collection<Invoice.Status> statuses, boolean overdueOnly, String owed, LocalDate today,
+			String pattern, Pageable pageable);
+
+	/**
+	 * Locks live invoices of one customer, always in ID order, so two payments touching the same
+	 * invoices queue up instead of deadlocking.
+	 */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("""
+			select i from Invoice i
+			where i.organizationId = :organizationId and i.id in :ids
+			order by i.id
+			""")
+	java.util.List<Invoice> lockAll(UUID organizationId, Collection<UUID> ids);
 }
