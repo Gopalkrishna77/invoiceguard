@@ -51,6 +51,7 @@ $lines = @(
     "DB_PASSWORD=$appPassword"
     "TEST_DB_URL=jdbc:postgresql://localhost:$Port/invoiceguard_test"
     'APP_WEB_ORIGIN=http://localhost:5180'
+    'APP_DEV_MAILBOX=true'
 )
 [IO.File]::WriteAllLines($EnvFile, $lines)
 Write-Host "Done. Databases are ready and settings were saved to $EnvFile"

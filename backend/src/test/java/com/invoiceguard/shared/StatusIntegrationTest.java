@@ -8,21 +8,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.web.servlet.MockMvc;
 
 import com.invoiceguard.IntegrationTest;
 
-@IntegrationTest
-class StatusIntegrationTest {
-
-	@Autowired
-	MockMvc mvc;
-
-	@Autowired
-	JdbcClient jdbc;
+class StatusIntegrationTest extends IntegrationTest {
 
 	@Test
 	void statusReportsApiAndDatabase() throws Exception {
@@ -58,7 +48,8 @@ class StatusIntegrationTest {
 
 	@Test
 	void unknownPathReturnsProblemDetails() throws Exception {
-		mvc.perform(get("/api/v1/nope"))
+		var session = register("Acme", "Ada Owner", "ada@example.test");
+		mvc.perform(get("/api/v1/nope").cookie(session))
 			.andExpect(status().isNotFound())
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
 	}

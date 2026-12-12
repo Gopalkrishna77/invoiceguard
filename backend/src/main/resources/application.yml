@@ -23,6 +23,11 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  session:
+    # Cookie and time limits are set in identity/SessionConfig.java.
+    jdbc:
+      initialize-schema: never
+      cleanup-cron: "0 */15 * * * *"
 
 server:
   port: ${PORT:8080}
@@ -32,3 +37,7 @@ server:
 app:
   version: ${RENDER_GIT_COMMIT:dev}
   web-origin: ${APP_WEB_ORIGIN:http://localhost:5180}
+  # Public sign-up. The hosted demo will turn this off and offer demo accounts instead.
+  registration-enabled: ${APP_REGISTRATION_ENABLED:true}
+  # Shows every captured email, including password-reset links, to anyone. Local development only.
+  dev-mailbox: ${APP_DEV_MAILBOX:false}
