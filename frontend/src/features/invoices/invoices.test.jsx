@@ -132,10 +132,14 @@ const issued = {
   taxSummary: [],
   taxTotal: '162.00',
   total: '1061.99',
+  amountPaid: '0.00',
+  amountCredited: '0.00',
   balance: '1061.99',
+  payments: [],
+  creditNotes: [],
   seller: { name: 'Acme Studio', address: ['Hyderabad'] },
   buyer: { name: 'Northwind Traders', address: ['Pune'], email: 'accounts@northwind.test' },
-  actions: { edit: false, issue: false, voidInvoice: true, writeOff: true },
+  actions: { edit: false, issue: false, voidInvoice: true, writeOff: true, recordPayment: true, creditNote: true },
 }
 
 describe('invoice page', () => {

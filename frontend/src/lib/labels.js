@@ -72,6 +72,14 @@ export function describeAuditEvent({ action, details = {} }) {
       return `voided invoice ${details.number}: ${details.reason}`
     case 'invoice.written_off':
       return `wrote off ${formatMoney(details.amount, details.currency)} on invoice ${details.number}: ${details.reason}`
+    case 'invoice.credited':
+      return `issued credit note ${details.creditNote} for ${formatMoney(details.amount, details.currency)} on invoice ${details.number}: ${details.reason}`
+    case 'payment.recorded':
+      return `recorded a payment of ${formatMoney(details.amount, details.currency)} from ${details.customer}${details.invoices?.length ? ` for ${details.invoices.join(', ')}` : ''}`
+    case 'payment.applied':
+      return `applied credit to ${details.invoices?.join(', ')}`
+    case 'payment.reversed':
+      return `reversed a payment of ${formatMoney(details.amount, details.currency)}: ${details.reason}`
     case 'auth.signed_in':
       return 'signed in'
     case 'auth.password_reset':

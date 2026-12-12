@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Download, Pencil, Send, Trash2 } from 'lucide-react'
+import { ArrowLeft, Download, Pencil, Send, Trash2, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
-import { Alert, Button, Card, InlineLoader, PageHeader, TextAreaField } from '../../components/ui.jsx'
+import { Alert, Button, Card, InlineLoader, PageHeader, TextAreaField, TextField } from '../../components/ui.jsx'
 import { api } from '../../lib/api.js'
 import { describeAuditEvent, formatDateTime, trimRate } from '../../lib/labels.js'
 import { formatIsoDate, formatMoney, todayIso, trimNumber } from '../../lib/money.js'
@@ -39,7 +39,7 @@ export function InvoicePage() {
 function InvoiceDetail({ invoice: i, showHistory }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const [panel, setPanel] = useState(null) // 'issue', 'void', 'write-off' or 'delete'
+  const [panel, setPanel] = useState(null) // 'issue', 'void', 'write-off', 'credit' or 'delete'
   const draft = i.status === 'DRAFT'
 
   const refresh = (next) => {
@@ -97,6 +97,19 @@ function InvoiceDetail({ invoice: i, showHistory }) {
             >
               <Download aria-hidden="true" className="size-4" /> PDF
             </a>
+            {i.actions.recordPayment && (
+              <Link
+                to={`/payments/new?${new URLSearchParams({ customer: i.customer.id, invoice: i.id, amount: i.balance })}`}
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium text-on-brand hover:opacity-90"
+              >
+                <Wallet aria-hidden="true" className="size-4" /> Record payment
+              </Link>
+            )}
+            {i.actions.creditNote && (
+              <Button variant="secondary" onClick={() => setPanel('credit')}>
+                Credit note
+              </Button>
+            )}
             {i.actions.voidInvoice && (
               <Button variant="secondary" onClick={() => setPanel('void')}>
                 Void
@@ -136,6 +149,7 @@ function InvoiceDetail({ invoice: i, showHistory }) {
             onCancel={() => setPanel(null)}
           />
         )}
+        {panel === 'credit' && <CreditNoteForm invoice={i} onDone={refresh} onCancel={() => setPanel(null)} />}
         {(panel === 'void' || panel === 'write-off') && (
           <ReasonForm key={panel} kind={panel} invoice={i} onDone={refresh} onCancel={() => setPanel(null)} />
         )}
@@ -163,8 +177,98 @@ function InvoiceDetail({ invoice: i, showHistory }) {
       </div>
 
       <InvoiceDocument invoice={i} />
+      {(i.payments.length > 0 || i.creditNotes.length > 0) && <Settlements invoice={i} />}
       {showHistory && !draft && <History invoiceId={i.id} />}
     </>
+  )
+}
+
+function Settlements({ invoice: i }) {
+  return (
+    <Card title="Payments and credit notes" className="mt-6">
+      <ul className="-my-2 divide-y divide-line text-sm">
+        {i.payments.map((p, n) => (
+          <li key={`p${n}`} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2.5">
+            <span>
+              <Link to={`/payments/${p.paymentId}`} className="font-medium underline">
+                Payment
+              </Link>{' '}
+              received {formatIsoDate(p.receivedOn)}
+              {p.reference && ` · ${p.reference}`}
+              {p.reversed && <span className="text-bad"> · reversed</span>}
+            </span>
+            <span className={`tabular-nums ${p.reversed ? 'text-ink-soft line-through' : ''}`}>
+              −{formatMoney(p.amount, i.currency)}
+            </span>
+          </li>
+        ))}
+        {i.creditNotes.map((c) => (
+          <li key={c.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2.5">
+            <span>
+              <span className="font-medium">Credit note {c.number}</span> · {c.reason}
+            </span>
+            <span className="tabular-nums">−{formatMoney(c.amount, i.currency)}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+function CreditNoteForm({ invoice, onDone, onCancel }) {
+  const [amount, setAmount] = useState(invoice.balance)
+  const [reason, setReason] = useState('')
+  const [errors, setErrors] = useState({})
+  const submit = useMutation({
+    mutationFn: () =>
+      api(`/api/v1/invoices/${invoice.id}/credit-notes`, { method: 'POST', body: { amount: amount.trim(), reason } }),
+    onSuccess: onDone,
+    onError: (e) => {
+      const fields = Object.fromEntries((e.fieldErrors ?? []).map((f) => [f.field, f.message]))
+      setErrors(Object.keys(fields).length ? fields : { reason: e.message })
+    },
+  })
+  return (
+    <Card>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!reason.trim()) setErrors({ reason: 'Give a reason. It is kept in the history.' })
+          else submit.mutate()
+        }}
+      >
+        <p className="font-semibold">Issue a credit note</p>
+        <p className="mt-1 text-sm text-ink-soft">
+          Reduces what the customer owes, for example after agreeing a discount. Up to{' '}
+          {formatMoney(invoice.balance, invoice.currency)}.
+        </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
+          <TextField
+            label={`Amount (${invoice.currency})`}
+            inputMode="decimal"
+            value={amount}
+            error={errors.amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+          <TextAreaField
+            label="Reason"
+            rows={2}
+            value={reason}
+            error={errors.reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </div>
+        <div className="mt-4 flex gap-3">
+          <Button type="submit" loading={submit.isPending}>
+            Issue credit note
+          </Button>
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+    </Card>
   )
 }
 
@@ -308,6 +412,10 @@ export function InvoiceDocument({ invoice: i }) {
           <dt>Total</dt>
           <dd className="tabular-nums">{formatMoney(i.total, i.currency)}</dd>
         </div>
+        {Number(i.amountPaid) !== 0 && <Total label="Paid" value={`−${formatMoney(i.amountPaid, i.currency)}`} />}
+        {Number(i.amountCredited) !== 0 && (
+          <Total label="Credited" value={`−${formatMoney(i.amountCredited, i.currency)}`} />
+        )}
         {i.status === 'ISSUED' && (
           <div className="flex justify-between font-medium">
             <dt>Still owed</dt>

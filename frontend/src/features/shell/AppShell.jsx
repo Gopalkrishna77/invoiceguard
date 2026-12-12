@@ -9,6 +9,7 @@ import {
   Percent,
   ScrollText,
   Users,
+  Wallet,
   X,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -48,6 +49,7 @@ function navigationFor(me) {
       items: [
         { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
         { to: '/invoices', label: 'Invoices', icon: FileText },
+        { to: '/payments', label: 'Payments', icon: Wallet },
         { to: '/customers', label: 'Customers', icon: Contact },
       ],
     },

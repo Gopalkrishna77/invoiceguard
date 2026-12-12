@@ -14,6 +14,7 @@ const FILTERS = [
   ['DRAFT', 'Drafts'],
   ['OUTSTANDING', 'Awaiting payment'],
   ['OVERDUE', 'Overdue'],
+  ['PAID', 'Paid'],
   ['VOID', 'Void'],
   ['WRITTEN_OFF', 'Written off'],
 ]
@@ -116,7 +117,12 @@ export function InvoicesPage() {
                     </span>
                     <span className="hidden text-sm text-ink-soft sm:block">{formatIsoDate(i.issueDate)}</span>
                     <span className="hidden text-sm text-ink-soft sm:block">{formatIsoDate(i.dueDate)}</span>
-                    <span className="text-right font-medium tabular-nums">{formatMoney(i.total, i.currency)}</span>
+                    <span className="text-right tabular-nums">
+                      <span className="block font-medium">{formatMoney(i.total, i.currency)}</span>
+                      {i.status === 'ISSUED' && i.balance !== i.total && Number(i.balance) > 0 && (
+                        <span className="block text-xs text-ink-soft">{formatMoney(i.balance, i.currency)} owed</span>
+                      )}
+                    </span>
                     <span className="order-4 sm:order-none">
                       <InvoiceStatus status={i.displayStatus} />
                     </span>

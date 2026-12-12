@@ -20,6 +20,7 @@ import {
 } from '../../components/ui.jsx'
 import { api } from '../../lib/api.js'
 import { applyServerErrors, optionalDaysField, optionalEmailField } from '../../lib/forms.js'
+import { formatMoney } from '../../lib/money.js'
 import { useOrganization, useReference } from '../../lib/reference.js'
 import { can, useMe } from '../auth/session.js'
 
@@ -214,6 +215,14 @@ function CustomerForm({ customer, organization, reference }) {
           customer && (
             <div className="flex flex-wrap items-center gap-3">
               {customer.archived && <Badge>Archived</Badge>}
+              {can(me, 'RECORD_PAYMENTS') && (
+                <Link
+                  to={`/payments/new?customer=${customer.id}`}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-medium hover:bg-ground"
+                >
+                  Record payment
+                </Link>
+              )}
               {!customer.archived && can(me, 'EDIT_DRAFT_INVOICES') && (
                 <Link
                   to={`/invoices/new?customer=${customer.id}`}
@@ -236,6 +245,7 @@ function CustomerForm({ customer, organization, reference }) {
           {archive.error.message}
         </Alert>
       )}
+      {customer && <AccountSummary customer={customer} />}
       {customer?.archived && (
         <Alert tone="info" className="mb-4">
           Archived customers are hidden from lists and can’t be chosen for new invoices. Their history is kept.
@@ -366,6 +376,38 @@ function CustomerForm({ customer, organization, reference }) {
         </form>
       </Card>
     </>
+  )
+}
+
+function AccountSummary({ customer }) {
+  const { account, currency } = customer
+  const figures = [
+    [
+      'Owed',
+      formatMoney(account.outstanding, currency),
+      `${account.openInvoices} open ${account.openInvoices === 1 ? 'invoice' : 'invoices'}`,
+    ],
+    [
+      'Overdue',
+      formatMoney(account.overdue, currency),
+      Number(account.overdue) > 0 ? 'Needs chasing' : 'Nothing overdue',
+    ],
+    ['Unused credit', formatMoney(account.credit, currency), 'From overpayments'],
+  ]
+  return (
+    <dl className="mb-6 grid gap-4 sm:grid-cols-3">
+      {figures.map(([label, value, note]) => (
+        <div key={label} className="rounded-xl border border-line bg-surface px-5 py-4">
+          <dt className="text-sm text-ink-soft">{label}</dt>
+          <dd
+            className={`mt-1 text-2xl font-semibold tabular-nums ${label === 'Overdue' && Number(account.overdue) > 0 ? 'text-bad' : ''}`}
+          >
+            {value}
+          </dd>
+          <dd className="text-xs text-ink-soft">{note}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 

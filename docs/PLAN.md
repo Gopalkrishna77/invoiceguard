@@ -4,8 +4,8 @@ Update this file at the end of every session. It is the place to resume from.
 
 ## Now
 
-- **Stage:** milestone 4 done and running locally
-- **Next action:** milestone 5, payments and credit notes (partial and split payments, reversals, balances)
+- **Stage:** milestone 5 done and running locally
+- **Next action:** milestone 6, email, reminders and customer link (outbox sending, daily reminder job, work queue, expiring links)
 
 ## Milestones
 
@@ -61,6 +61,12 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-12 | Issued invoices are protected by a database trigger as well as the application |
 | 2026-12-12 | All decimals go to the browser as strings; the browser only formats them and never calculates money |
 | 2026-12-12 | Line amounts are shown before tax on screen and in PDFs; tax appears per part in the totals |
+| 2026-12-12 | Docker build no longer runs `dependency:go-offline`, which failed on a password-protected repository listed by Flyway |
+| 2026-12-12 | Invoices keep running `amount_paid` and `amount_credited` totals, changed only under the invoice lock; a database check stops anything settling more than the total |
+| 2026-12-12 | Payments carry a browser-made idempotency key; repeats return the first payment, and a reused key for a different payment is refused |
+| 2026-12-12 | Allocations and credit notes are permanent rows; mistakes are undone by reversing the payment |
+| 2026-12-12 | Credit notes are a single amount against an invoice, without their own tax breakdown or PDF yet |
+| 2026-12-12 | The browser spreads payments with exact BigInt arithmetic in minor units; the server re-checks every figure |
 
 ## Accounts needed
 
@@ -84,3 +90,4 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-12 | Fixed flaky browser tests: screens stuck after sign-in (cached data was removed while in use), a late sign-out redirect, and tests typing before the next page appeared | All 5 GitHub checks green | None known |
 | 2026-12-12 | Milestone 3: company profile and defaults, logo upload, tax codes with parts, customers with contacts, search, archive, account managers; new settings and customer screens | 74 back-end, 28 front-end and 3 browser tests passed locally; screens checked on desktop and phone | Customers can't be deleted, only archived (by design). Organisation time zone is stored but first used in milestone 4 |
 | 2026-12-12 | Milestone 4: invoice drafts with server-calculated live totals, issuing with gapless numbers and frozen details, PDF, void and write-off with reasons, invoice history, number prefix setting | 97 back-end (incl. 20 concurrent issues), 33 front-end and 4 browser tests passed locally; PDF checked by eye | PDFs group thousands the Western way (112,264.00) while the screen follows the browser (₹1,12,264.00). An issued PDF uses the current logo. "Still owed" equals the total until payments arrive in milestone 5 |
+| 2026-12-12 | Milestone 5: payments split across invoices, leftover credit applied later, reversals, numbered credit notes, partly-paid and paid statuses, customer account summary, payment screens | 110 back-end (incl. racing and duplicate payments), 41 front-end and 5 browser tests passed locally; all 5 GitHub checks green on the previous push | Credit notes have no tax split or PDF of their own. A payment can't be moved from one invoice to another except by reversing it and recording it again |

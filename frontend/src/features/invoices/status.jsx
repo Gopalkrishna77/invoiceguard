@@ -3,6 +3,7 @@ import { Badge } from '../../components/ui.jsx'
 const STATUS = {
   DRAFT: { label: 'Draft', tone: 'neutral' },
   ISSUED: { label: 'Awaiting payment', tone: 'wait' },
+  PARTIALLY_PAID: { label: 'Partly paid', tone: 'wait' },
   OVERDUE: { label: 'Overdue', tone: 'bad' },
   PAID: { label: 'Paid', tone: 'good' },
   VOID: { label: 'Void', tone: 'neutral' },

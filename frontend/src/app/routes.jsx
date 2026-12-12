@@ -10,6 +10,9 @@ import { DashboardPage } from '../features/dashboard/DashboardPage.jsx'
 import { MailboxPage } from '../features/dev/MailboxPage.jsx'
 import { RequireAuth } from '../features/shell/AppShell.jsx'
 import { TeamPage } from '../features/team/TeamPage.jsx'
+import { PaymentPage } from '../features/payments/PaymentPage.jsx'
+import { PaymentsPage } from '../features/payments/PaymentsPage.jsx'
+import { RecordPaymentPage } from '../features/payments/RecordPaymentPage.jsx'
 import { InvoiceEditorPage } from '../features/invoices/InvoiceEditorPage.jsx'
 import { InvoicePage } from '../features/invoices/InvoicePage.jsx'
 import { InvoicesPage } from '../features/invoices/InvoicesPage.jsx'
@@ -43,6 +46,9 @@ const pages = [
       { path: 'invoices/new', element: <InvoiceEditorPage /> },
       { path: 'invoices/:id', element: <InvoicePage /> },
       { path: 'invoices/:id/edit', element: <InvoiceEditorPage /> },
+      { path: 'payments', element: <PaymentsPage /> },
+      { path: 'payments/new', element: <RecordPaymentPage /> },
+      { path: 'payments/:id', element: <PaymentPage /> },
       { path: 'settings/organization', element: <OrganizationPage /> },
       { path: 'settings/tax', element: <TaxCodesPage /> },
       { path: 'settings/team', element: <TeamPage /> },
