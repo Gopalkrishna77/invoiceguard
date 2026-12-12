@@ -53,6 +53,8 @@ public class Organization {
 
 	private int paymentTermsDays = 30;
 
+	private String invoicePrefix = "INV-";
+
 	protected Organization() {
 	}
 
@@ -72,12 +74,13 @@ public class Organization {
 		this.defaultCurrency = p.defaultCurrency();
 		this.timeZone = p.timeZone();
 		this.paymentTermsDays = p.paymentTermsDays();
+		this.invoicePrefix = p.invoicePrefix();
 		this.updatedAt = Instant.now();
 	}
 
 	public OrganizationProfile profile() {
 		return new OrganizationProfile(name, legalName, email, phone, website, taxNumber, addressLine1, addressLine2,
-				city, region, postalCode, countryCode, defaultCurrency, timeZone, paymentTermsDays);
+				city, region, postalCode, countryCode, defaultCurrency, timeZone, paymentTermsDays, invoicePrefix);
 	}
 
 	Organization(String name) {

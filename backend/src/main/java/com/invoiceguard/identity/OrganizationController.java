@@ -34,6 +34,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /** The organisation's own details and logo. Everyone can read them; finance settings roles can change them. */
@@ -55,13 +56,14 @@ class OrganizationController {
 			@IsoCountry String countryCode,
 			@NotBlank(message = "Choose a currency.") @IsoCurrency String defaultCurrency,
 			@NotBlank(message = "Choose a time zone.") @TimeZoneId String timeZone,
-			@NotNull(message = "Enter the number of days.") @Min(value = 0, message = "Use 0 to 365 days.") @Max(value = 365, message = "Use 0 to 365 days.") Integer paymentTermsDays) {
+			@NotNull(message = "Enter the number of days.") @Min(value = 0, message = "Use 0 to 365 days.") @Max(value = 365, message = "Use 0 to 365 days.") Integer paymentTermsDays,
+			@Pattern(regexp = "[A-Za-z0-9/-]{0,10}", message = "Use up to 10 letters, digits, - or /.") String invoicePrefix) {
 
 		OrganizationProfile toProfile() {
 			return new OrganizationProfile(name.strip(), Text.clean(legalName), Text.clean(email), Text.clean(phone),
 					Text.clean(website), Text.clean(taxNumber), Text.clean(addressLine1), Text.clean(addressLine2),
 					Text.clean(city), Text.clean(region), Text.clean(postalCode), Text.clean(countryCode),
-					defaultCurrency, timeZone, paymentTermsDays);
+					defaultCurrency, timeZone, paymentTermsDays, invoicePrefix == null ? "INV-" : invoicePrefix.strip());
 		}
 	}
 

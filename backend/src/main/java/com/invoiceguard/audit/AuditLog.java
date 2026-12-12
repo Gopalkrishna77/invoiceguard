@@ -56,18 +56,20 @@ public class AuditLog {
 			.update();
 	}
 
+	/** Newest first. With a {@code targetId}, only the history of that one record. */
 	@Transactional(readOnly = true)
-	public List<Entry> page(UUID organizationId, int page, int size) {
+	public List<Entry> page(UUID organizationId, UUID targetId, int page, int size) {
 		return jdbc.sql("""
 				SELECT e.id, e.occurred_at, e.actor_user_id, u.full_name, e.action, e.target_type, e.target_id,
 				       e.details::text AS details
 				FROM audit_event e
 				LEFT JOIN app_user u ON u.id = e.actor_user_id
-				WHERE e.organization_id = :org
+				WHERE e.organization_id = :org AND (CAST(:target AS uuid) IS NULL OR e.target_id = :target)
 				ORDER BY e.id DESC
 				LIMIT :size OFFSET :offset
 				""")
 			.param("org", organizationId)
+			.param("target", targetId)
 			.param("size", size)
 			.param("offset", (long) page * size)
 			.query((rs, n) -> new Entry(rs.getLong("id"), rs.getTimestamp("occurred_at").toInstant(),
@@ -78,9 +80,13 @@ public class AuditLog {
 	}
 
 	@Transactional(readOnly = true)
-	public long count(UUID organizationId) {
-		return jdbc.sql("SELECT count(*) FROM audit_event WHERE organization_id = :org")
+	public long count(UUID organizationId, UUID targetId) {
+		return jdbc.sql("""
+				SELECT count(*) FROM audit_event
+				WHERE organization_id = :org AND (CAST(:target AS uuid) IS NULL OR target_id = :target)
+				""")
 			.param("org", organizationId)
+			.param("target", targetId)
 			.query(Long.class)
 			.single();
 	}
