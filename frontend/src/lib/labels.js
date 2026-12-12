@@ -80,6 +80,20 @@ export function describeAuditEvent({ action, details = {} }) {
       return `applied credit to ${details.invoices?.join(', ')}`
     case 'payment.reversed':
       return `reversed a payment of ${formatMoney(details.amount, details.currency)}: ${details.reason}`
+    case 'invoice.sent':
+      return `emailed invoice ${details.number} to ${details.to}`
+    case 'invoice.link_created':
+      return `made a link to share invoice ${details.number}`
+    case 'invoice.links_revoked':
+      return `turned off the shared links to invoice ${details.number}`
+    case 'invoice.viewed_by_customer':
+      return 'opened the invoice from their link'
+    case 'reminder.sent':
+      return `${details.automatic ? 'automatically sent' : 'sent'} a reminder for invoice ${details.number} to ${details.to}`
+    case 'reminder.skipped':
+      return `skipped a reminder for invoice ${details.number}`
+    case 'reminders.updated':
+      return 'changed the reminder schedule'
     case 'auth.signed_in':
       return 'signed in'
     case 'auth.password_reset':

@@ -137,9 +137,18 @@ const issued = {
   balance: '1061.99',
   payments: [],
   creditNotes: [],
+  deliveries: [],
   seller: { name: 'Acme Studio', address: ['Hyderabad'] },
   buyer: { name: 'Northwind Traders', address: ['Pune'], email: 'accounts@northwind.test' },
-  actions: { edit: false, issue: false, voidInvoice: true, writeOff: true, recordPayment: true, creditNote: true },
+  actions: {
+    edit: false,
+    issue: false,
+    voidInvoice: true,
+    writeOff: true,
+    recordPayment: true,
+    creditNote: true,
+    send: true,
+  },
 }
 
 describe('invoice page', () => {

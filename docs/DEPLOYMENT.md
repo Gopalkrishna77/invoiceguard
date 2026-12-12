@@ -23,6 +23,20 @@ Neon shows an address starting with `postgresql://user:password@`. Java needs th
 
 3. When it is live, open `https://YOUR-API.onrender.com/health`. It should show `{"status":"UP"}`.
 
+### Email and the daily job (optional at first)
+
+| Key | Value |
+|---|---|
+| `APP_MAIL_PROVIDER` | `brevo` to send real email; leave unset to keep capturing it |
+| `BREVO_API_KEY` | From Brevo → SMTP & API → API keys |
+| `APP_MAIL_FROM_EMAIL` | A sender address verified in Brevo |
+| `APP_MAIL_FROM_NAME` | The name shown on emails |
+| `APP_JOBS_SECRET` | A long random value, also saved as the GitHub secret `APP_JOBS_SECRET` |
+
+**Never set `APP_DEV_MAILBOX=true` on a public server.** It shows every email, including password-reset links, to anyone.
+
+In GitHub → Settings → Secrets and variables → Actions, add `API_ORIGIN` (the Render address) and `APP_JOBS_SECRET`. The **Daily reminders** workflow then wakes the server each morning and runs the reminder check.
+
 ## 3. Web app: Netlify
 1. Add a new site from the same repository. Netlify reads `netlify.toml`.
 2. Set `VITE_API_ORIGIN` to the Render address, with no trailing slash. The build stops if it is missing.

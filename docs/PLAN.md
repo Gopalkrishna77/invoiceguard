@@ -4,8 +4,8 @@ Update this file at the end of every session. It is the place to resume from.
 
 ## Now
 
-- **Stage:** milestone 5 done and running locally
-- **Next action:** milestone 6, email, reminders and customer link (outbox sending, daily reminder job, work queue, expiring links)
+- **Stage:** milestone 6 done and running locally
+- **Next action:** milestone 7, dashboard and reports (outstanding, aging, collections, CSV export)
 
 ## Milestones
 
@@ -67,6 +67,11 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-12 | Allocations and credit notes are permanent rows; mistakes are undone by reversing the payment |
 | 2026-12-12 | Credit notes are a single amount against an invoice, without their own tax breakdown or PDF yet |
 | 2026-12-12 | The browser spreads payments with exact BigInt arithmetic in minor units; the server re-checks every figure |
+| 2026-12-12 | Invoices and payments are locked before their access is checked; checking first left a stale copy in memory under concurrency (found by CI) |
+| 2026-12-12 | Email goes through an outbox: captured locally by default, or sent through Brevo's HTTPS API (`APP_MAIL_PROVIDER=brevo`), with 3 attempts then FAILED |
+| 2026-12-12 | Reminders: days relative to the due date; the daily job creates only the latest due reminder per invoice, once, and cancels waiting ones when an invoice is settled; "ask first" by default |
+| 2026-12-12 | The daily job runs hourly while the server is awake, and once a day from GitHub Actions through an HMAC-signed endpoint that also wakes the free server |
+| 2026-12-12 | Customer links: random token, hash stored, 60 days, revocable, one invoice; a new link per email because hashes can't be turned back into links |
 
 ## Accounts needed
 
@@ -91,3 +96,4 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-12 | Milestone 3: company profile and defaults, logo upload, tax codes with parts, customers with contacts, search, archive, account managers; new settings and customer screens | 74 back-end, 28 front-end and 3 browser tests passed locally; screens checked on desktop and phone | Customers can't be deleted, only archived (by design). Organisation time zone is stored but first used in milestone 4 |
 | 2026-12-12 | Milestone 4: invoice drafts with server-calculated live totals, issuing with gapless numbers and frozen details, PDF, void and write-off with reasons, invoice history, number prefix setting | 97 back-end (incl. 20 concurrent issues), 33 front-end and 4 browser tests passed locally; PDF checked by eye | PDFs group thousands the Western way (112,264.00) while the screen follows the browser (₹1,12,264.00). An issued PDF uses the current logo. "Still owed" equals the total until payments arrive in milestone 5 |
 | 2026-12-12 | Milestone 5: payments split across invoices, leftover credit applied later, reversals, numbered credit notes, partly-paid and paid statuses, customer account summary, payment screens | 110 back-end (incl. racing and duplicate payments), 41 front-end and 5 browser tests passed locally; all 5 GitHub checks green on the previous push | Credit notes have no tax split or PDF of their own. A payment can't be moved from one invoice to another except by reversing it and recording it again |
+| 2026-12-12 | Milestone 6: email outbox with delivery and retries, sending invoices, customer links with a public invoice page and PDF, reminder schedule, daily job, Follow-ups work queue, signed job endpoint and GitHub schedule | 125 back-end, 47 front-end and 6 browser tests passed locally | Real email needs a Brevo account and a verified sender (milestone 8). If the provider accepts a message and the server crashes before recording it, it may be sent twice. Reminder text isn't customisable yet |

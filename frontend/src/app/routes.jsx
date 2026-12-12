@@ -10,6 +10,9 @@ import { DashboardPage } from '../features/dashboard/DashboardPage.jsx'
 import { MailboxPage } from '../features/dev/MailboxPage.jsx'
 import { RequireAuth } from '../features/shell/AppShell.jsx'
 import { TeamPage } from '../features/team/TeamPage.jsx'
+import { CustomerInvoicePage } from '../features/portal/CustomerInvoicePage.jsx'
+import { ReminderSettingsPage } from '../features/reminders/ReminderSettingsPage.jsx'
+import { WorkQueuePage } from '../features/reminders/WorkQueuePage.jsx'
 import { PaymentPage } from '../features/payments/PaymentPage.jsx'
 import { PaymentsPage } from '../features/payments/PaymentsPage.jsx'
 import { RecordPaymentPage } from '../features/payments/RecordPaymentPage.jsx'
@@ -34,6 +37,7 @@ const pages = [
   { path: '/reset-password', element: <ResetPasswordPage /> },
   { path: '/invite', element: <AcceptInvitePage /> },
   { path: '/dev/mailbox', element: <MailboxPage /> },
+  { path: '/view', element: <CustomerInvoicePage /> },
   {
     path: '/',
     element: <RequireAuth />,
@@ -49,6 +53,8 @@ const pages = [
       { path: 'payments', element: <PaymentsPage /> },
       { path: 'payments/new', element: <RecordPaymentPage /> },
       { path: 'payments/:id', element: <PaymentPage /> },
+      { path: 'follow-ups', element: <WorkQueuePage /> },
+      { path: 'settings/reminders', element: <ReminderSettingsPage /> },
       { path: 'settings/organization', element: <OrganizationPage /> },
       { path: 'settings/tax', element: <TaxCodesPage /> },
       { path: 'settings/team', element: <TeamPage /> },

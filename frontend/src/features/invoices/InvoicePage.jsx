@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Download, Pencil, Send, Trash2, Wallet } from 'lucide-react'
+import { ArrowLeft, Download, Link2, Mail, Pencil, Send, Trash2, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
@@ -97,6 +97,16 @@ function InvoiceDetail({ invoice: i, showHistory }) {
             >
               <Download aria-hidden="true" className="size-4" /> PDF
             </a>
+            {i.actions.send && (
+              <Button variant="secondary" onClick={() => setPanel('send')}>
+                <Mail aria-hidden="true" className="size-4" /> Send
+              </Button>
+            )}
+            {i.actions.send && (
+              <Button variant="secondary" onClick={() => setPanel('share')}>
+                <Link2 aria-hidden="true" className="size-4" /> Share link
+              </Button>
+            )}
             {i.actions.recordPayment && (
               <Link
                 to={`/payments/new?${new URLSearchParams({ customer: i.customer.id, invoice: i.id, amount: i.balance })}`}
@@ -150,6 +160,8 @@ function InvoiceDetail({ invoice: i, showHistory }) {
           />
         )}
         {panel === 'credit' && <CreditNoteForm invoice={i} onDone={refresh} onCancel={() => setPanel(null)} />}
+        {panel === 'send' && <SendForm invoice={i} onDone={refresh} onCancel={() => setPanel(null)} />}
+        {panel === 'share' && <ShareLink invoice={i} onCancel={() => setPanel(null)} />}
         {(panel === 'void' || panel === 'write-off') && (
           <ReasonForm key={panel} kind={panel} invoice={i} onDone={refresh} onCancel={() => setPanel(null)} />
         )}
@@ -178,8 +190,145 @@ function InvoiceDetail({ invoice: i, showHistory }) {
 
       <InvoiceDocument invoice={i} />
       {(i.payments.length > 0 || i.creditNotes.length > 0) && <Settlements invoice={i} />}
+      {i.deliveries.length > 0 && <Deliveries invoice={i} />}
       {showHistory && !draft && <History invoiceId={i.id} />}
     </>
+  )
+}
+
+const DELIVERY_STATUS = {
+  CAPTURED: 'Saved to the local mailbox',
+  PENDING: 'Waiting to send',
+  SENT: 'Sent',
+  FAILED: 'Failed to send',
+}
+
+function Deliveries({ invoice: i }) {
+  return (
+    <Card title="Emails" className="mt-6">
+      <ul className="-my-2 divide-y divide-line text-sm">
+        {i.deliveries.map((d, n) => (
+          <li key={n} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2.5">
+            <span>
+              {d.kind === 'reminder' ? 'Reminder' : 'Invoice'} to {d.to}
+            </span>
+            <span className={d.status === 'FAILED' ? 'text-bad' : 'text-ink-soft'}>
+              {DELIVERY_STATUS[d.status] ?? d.status} · {formatDateTime(d.sentAt ?? d.queuedAt)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+function SendForm({ invoice, onDone, onCancel }) {
+  const [to, setTo] = useState(invoice.buyer.email ?? '')
+  const [message, setMessage] = useState('')
+  const [errors, setErrors] = useState({})
+  const send = useMutation({
+    mutationFn: () => api(`/api/v1/invoices/${invoice.id}/send`, { method: 'POST', body: { to: to.trim(), message } }),
+    onSuccess: onDone,
+    onError: (e) => {
+      const fields = Object.fromEntries((e.fieldErrors ?? []).map((f) => [f.field, f.message]))
+      setErrors(Object.keys(fields).length ? fields : { to: e.message })
+    },
+  })
+  return (
+    <Card>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!/^\S+@\S+\.\S+$/.test(to.trim())) setErrors({ to: 'Enter a valid email address.' })
+          else send.mutate()
+        }}
+      >
+        <p className="font-semibold">Email this invoice</p>
+        <p className="mt-1 text-sm text-ink-soft">
+          The email includes a private link where the customer can view and download the invoice. It works for 60 days.
+        </p>
+        <div className="mt-4 grid gap-4">
+          <TextField label="To" type="email" value={to} error={errors.to} onChange={(e) => setTo(e.target.value)} />
+          <TextAreaField
+            label="Message"
+            hint="Optional. Added above the standard text."
+            rows={3}
+            value={message}
+            error={errors.message}
+            onChange={(e) => setMessage(e.target.value)}
+          />
+        </div>
+        <div className="mt-4 flex gap-3">
+          <Button type="submit" loading={send.isPending}>
+            Send invoice
+          </Button>
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+    </Card>
+  )
+}
+
+function ShareLink({ invoice, onCancel }) {
+  const [copied, setCopied] = useState(false)
+  const create = useMutation({
+    mutationFn: () => api(`/api/v1/invoices/${invoice.id}/portal-links`, { method: 'POST' }),
+  })
+  const revoke = useMutation({
+    mutationFn: () => api(`/api/v1/invoices/${invoice.id}/portal-links/revoke`, { method: 'POST' }),
+  })
+  return (
+    <Card>
+      <p className="font-semibold">Share a link</p>
+      <p className="mt-1 text-sm text-ink-soft">
+        Anyone with the link can see this invoice for 60 days, without signing in. Each new link is separate; turning
+        links off ends all of them.
+      </p>
+      {create.isSuccess && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <input
+            readOnly
+            aria-label="Invoice link"
+            value={create.data.url}
+            onFocus={(e) => e.target.select()}
+            className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-ground px-3 text-sm"
+          />
+          <Button
+            variant="secondary"
+            onClick={async () => {
+              await navigator.clipboard?.writeText(create.data.url)
+              setCopied(true)
+            }}
+          >
+            {copied ? 'Copied' : 'Copy'}
+          </Button>
+        </div>
+      )}
+      {(create.isError || revoke.isError) && (
+        <Alert tone="error" className="mt-3">
+          {(create.error ?? revoke.error).message}
+        </Alert>
+      )}
+      {revoke.isSuccess && (
+        <Alert tone="success" className="mt-3">
+          {revoke.data.revoked === 0 ? 'There were no active links.' : `Turned off ${revoke.data.revoked} link(s).`}
+        </Alert>
+      )}
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Button loading={create.isPending} onClick={() => create.mutate()}>
+          {create.isSuccess ? 'Make another link' : 'Make a link'}
+        </Button>
+        <Button variant="secondary" loading={revoke.isPending} onClick={() => revoke.mutate()}>
+          Turn off all links
+        </Button>
+        <Button variant="ghost" onClick={onCancel}>
+          Close
+        </Button>
+      </div>
+    </Card>
   )
 }
 

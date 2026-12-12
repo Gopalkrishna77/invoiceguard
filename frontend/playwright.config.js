@@ -43,6 +43,7 @@ export default defineConfig({
         DB_PASSWORD: setting('DB_PASSWORD'),
         APP_WEB_ORIGIN: 'http://localhost:5181',
         APP_DEV_MAILBOX: 'true',
+        APP_JOBS_SECRET: 'e2e-job-secret',
       },
     },
     {

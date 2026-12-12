@@ -1,6 +1,8 @@
 import { useMutation } from '@tanstack/react-query'
 import {
+  BellRing,
   Building2,
+  CalendarClock,
   Contact,
   FileText,
   LayoutDashboard,
@@ -50,14 +52,20 @@ function navigationFor(me) {
         { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
         { to: '/invoices', label: 'Invoices', icon: FileText },
         { to: '/payments', label: 'Payments', icon: Wallet },
+        (can(me, 'SEND_REMINDERS') || can(me, 'VIEW_REPORTS')) && {
+          to: '/follow-ups',
+          label: 'Follow-ups',
+          icon: BellRing,
+        },
         { to: '/customers', label: 'Customers', icon: Contact },
-      ],
+      ].filter(Boolean),
     },
     {
       title: 'Settings',
       items: [
         { to: '/settings/organization', label: 'Organisation', icon: Building2 },
         { to: '/settings/tax', label: 'Tax codes', icon: Percent },
+        { to: '/settings/reminders', label: 'Reminders', icon: CalendarClock },
         { to: '/settings/team', label: 'Team', icon: Users },
         can(me, 'VIEW_AUDIT_LOG') && { to: '/settings/audit', label: 'Audit log', icon: ScrollText },
       ].filter(Boolean),

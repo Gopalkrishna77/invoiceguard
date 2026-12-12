@@ -2,7 +2,7 @@
 
 Invoicing and accounts receivable for freelancers, agencies and small businesses.
 
-**Status: milestone 5 of 8.** You can set up an organisation and team, manage customers and tax codes, issue invoices with PDFs, and record payments, credit notes and reversals. Email reminders come next. It goes online in milestone 8. See [the plan](docs/PLAN.md).
+**Status: milestone 6 of 8.** You can set up an organisation and team, manage customers and tax codes, issue and email invoices with PDFs and customer links, record payments and credit notes, and chase overdue invoices with reminders. Reports come next. It goes online in milestone 8. See [the plan](docs/PLAN.md).
 
 **Stack:** Java 21, Spring Boot 4.1, PostgreSQL 16, React 19 (JavaScript), Vite, Tailwind CSS
 

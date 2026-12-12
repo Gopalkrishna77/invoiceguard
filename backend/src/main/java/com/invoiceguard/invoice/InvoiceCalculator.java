@@ -56,6 +56,11 @@ public final class InvoiceCalculator {
 		return digits < 0 ? 2 : digits;
 	}
 
+	/** For emails and documents: "INR 45,000.00", with the currency's own decimal places. */
+	public static String display(BigDecimal amount, String currencyCode) {
+		return currencyCode + " " + InvoicePdf.amount(amount, minorUnits(currencyCode));
+	}
+
 	public static Result calculate(String currencyCode, List<LineInput> inputs) {
 		int scale = minorUnits(currencyCode);
 		List<LineResult> lines = new ArrayList<>();

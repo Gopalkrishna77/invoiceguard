@@ -179,7 +179,7 @@ class DeliveryTest extends IntegrationTest {
 		String reminder = json(getAs(owner, "/api/v1/work-queue").andReturn(), "$.pending[0].id");
 
 		postAs(owner, "/api/v1/reminders/" + reminder + "/send", "{}").andExpect(status().isNoContent());
-		assertThat(lastEmailBody("reminder")).contains("3 days overdue", "/view#token=");
+		assertThat(lastEmailBody("reminder")).contains("INR 1,000.00", "3 days overdue", "/view#token=");
 		postAs(owner, "/api/v1/reminders/" + reminder + "/send", "{}").andExpect(status().isNotFound());
 		getAs(owner, "/api/v1/work-queue").andExpect(jsonPath("$.pending.length()").value(0))
 			.andExpect(jsonPath("$.overdue[0].lastReminderAt").isNotEmpty());

@@ -337,7 +337,7 @@ class ReminderService {
 
 	private static Email compose(Owed invoice, int offset, LocalDate today, String link) {
 		long late = ChronoUnit.DAYS.between(invoice.dueDate(), today);
-		String amount = invoice.currency() + " " + money(invoice).toPlainString();
+		String amount = InvoiceCalculator.display(invoice.balance(), invoice.currency());
 		String when = late > 0 ? "was due on " + DATE.format(invoice.dueDate()) + " and is " + late
 				+ (late == 1 ? " day" : " days") + " overdue"
 				: late == 0 ? "is due today" : "is due on " + DATE.format(invoice.dueDate());
