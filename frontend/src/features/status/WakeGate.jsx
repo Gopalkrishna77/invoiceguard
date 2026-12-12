@@ -8,7 +8,11 @@ const GIVE_UP_AFTER_MS = 240_000
 // A server that is already awake answers sooner than this, so don't claim it was asleep.
 const ASSUME_ASLEEP_AFTER_S = 3
 
-export function StatusPanel() {
+/**
+ * Shows the app only once the server and database answer. On free hosting the server sleeps
+ * when idle, so the first visit may wait a minute or two; this explains that wait.
+ */
+export function WakeGate({ children }) {
   const [startedAt, setStartedAt] = useState(() => Date.now())
   const { data, isError, refetch } = useQuery({
     queryKey: ['status'],
@@ -16,7 +20,10 @@ export function StatusPanel() {
     retry: () => Date.now() - startedAt < GIVE_UP_AFTER_MS,
     retryDelay: RETRY_EVERY_MS,
     refetchOnWindowFocus: false,
+    staleTime: Infinity,
   })
+
+  if (data) return children
 
   function tryAgain() {
     setStartedAt(Date.now())
@@ -24,22 +31,11 @@ export function StatusPanel() {
   }
 
   return (
-    <section aria-labelledby="status-title" aria-live="polite" className="rounded-xl border border-line bg-surface p-6">
-      {data ? <Ready status={data} /> : isError ? <Failed onRetry={tryAgain} /> : <Waking startedAt={startedAt} />}
-    </section>
-  )
-}
-
-function Ready({ status }) {
-  return (
-    <>
-      <Title tone="text-good">Everything is running</Title>
-      <dl className="mt-5 divide-y divide-line border-y border-line">
-        <Row label="Server" value="Running" />
-        <Row label="Database" value="Connected" />
-        <Row label="Version" value={status.version} />
-      </dl>
-    </>
+    <div className="grid min-h-dvh place-items-center px-5">
+      <section aria-live="polite" className="w-full max-w-md rounded-xl border border-line bg-surface p-6">
+        {isError ? <Failed onRetry={tryAgain} /> : <Waking startedAt={startedAt} />}
+      </section>
+    </div>
   )
 }
 
@@ -80,20 +76,7 @@ function Failed({ onRetry }) {
 }
 
 function Title({ tone, children }) {
-  return (
-    <h2 id="status-title" className={`text-xl font-semibold ${tone}`}>
-      {children}
-    </h2>
-  )
-}
-
-function Row({ label, value }) {
-  return (
-    <div className="flex justify-between gap-4 py-3">
-      <dt className="text-ink-soft">{label}</dt>
-      <dd className="font-medium tabular-nums">{value}</dd>
-    </div>
-  )
+  return <h1 className={`text-xl font-semibold ${tone}`}>{children}</h1>
 }
 
 function useSecondsSince(startedAt) {

@@ -1,0 +1,56 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { vi } from 'vitest'
+
+import { routes } from '../app/routes.jsx'
+
+/**
+ * Fakes the API. `handlers` maps "METHOD /path" to a response body, a function returning one,
+ * or a Response. Unknown requests fail the test loudly.
+ */
+export function mockApi(handlers) {
+  const calls = []
+  const fetchMock = vi.fn(async (url, init = {}) => {
+    const method = init.method ?? 'GET'
+    const key = `${method} ${url}`
+    const body = init.body ? JSON.parse(init.body) : undefined
+    calls.push({ key, body, headers: init.headers ?? {} })
+    if (!(key in handlers)) throw new Error(`Unexpected request: ${key}`)
+    let result = handlers[key]
+    if (typeof result === 'function') result = await result(body)
+    if (result instanceof Response) return result
+    return result === null ? new Response(null, { status: 204 }) : Response.json(result)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return calls
+}
+
+export function problem(status, detail, extra = {}) {
+  return Response.json({ status, detail, ...extra }, { status, headers: { 'content-type': 'application/problem+json' } })
+}
+
+export function renderRoute(path) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+  return router
+}
+
+export const ownerMe = {
+  user: { id: 'u1', fullName: 'Ada Owner', email: 'ada@example.test' },
+  organization: { id: 'o1', name: 'Acme Studio' },
+  role: 'OWNER',
+  permissions: ['MANAGE_TEAM', 'MANAGE_SETTINGS', 'VIEW_AUDIT_LOG'],
+  organizations: [{ id: 'o1', name: 'Acme Studio', role: 'OWNER' }],
+}
+
+export const accountantMe = {
+  ...ownerMe,
+  role: 'ACCOUNTANT',
+  permissions: ['VIEW_ALL_CUSTOMERS', 'VIEW_REPORTS', 'VIEW_AUDIT_LOG'],
+}

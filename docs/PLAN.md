@@ -4,8 +4,8 @@ Update this file at the end of every session. It is the place to resume from.
 
 ## Now
 
-- **Stage:** milestone 1, running locally; first GitHub checks in progress
-- **Next action:** milestone 2, accounts and organisations
+- **Stage:** milestone 2 done and running locally
+- **Next action:** milestone 3, customers and settings (company profile, logo, tax codes)
 
 ## Milestones
 
@@ -47,6 +47,10 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-09 | Playwright end-to-end tests start in milestone 2, with the first real user journey |
 | 2026-12-12 | Build everything locally first; deploy in milestone 8. CI still runs on every push |
 | 2026-12-12 | GitHub repo is public: github.com/Gopalkrishna77/invoiceguard |
+| 2026-12-12 | Sessions live in PostgreSQL (Spring Session). The session cookie is configured in code, because Spring Boot 4 ignored the `server.servlet.session.cookie` settings |
+| 2026-12-12 | Roles and permissions are checked on the server on every request, from the database, so changes apply immediately |
+| 2026-12-12 | Emails are captured in an outbox and shown in a local-only mailbox until milestone 6. **Milestone 8 must keep `APP_DEV_MAILBOX` off and turn `APP_REGISTRATION_ENABLED` off for the public demo** |
+| 2026-12-12 | Rate limits live in memory: fine for one server, but several servers would need a shared store |
 
 ## Accounts needed
 
@@ -65,3 +69,5 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-09 | Requirements, architecture and plan drafted | Nothing to test yet | None |
 | 2026-12-09 | Milestone 1 code: API, status page, migrations, database script, CI, Docker and hosting config | 6 back-end and 7 front-end tests passed locally; app checked in a browser | CI, the Docker image and hosting have not run yet. Cold start on the free host is not measured |
 | 2026-12-12 | Local databases created; code pushed to GitHub | 6 back-end tests passed against local PostgreSQL 16 | Hosting moved to milestone 8 |
+| 2026-12-12 | Milestone 1 finished: all 4 GitHub checks green; Docker image ready in 30 s with 0.1 CPU and 512 MB | CI run 48959692253 | Real free-host wake-up time still to be measured in milestone 8 |
+| 2026-12-12 | Milestone 2: registration, sign-in, password reset, invitations, roles, team management, audit log, local mailbox, sign-in screens, app layout, dashboard, team and audit pages | 50 back-end, 20 front-end and 2 browser tests passed locally; screens checked on desktop and phone, light and dark | Invitation and reset emails are not really sent yet (milestone 6). Organisation settings page comes in milestone 3 |

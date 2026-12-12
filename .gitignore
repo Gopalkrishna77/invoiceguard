@@ -16,3 +16,5 @@ coverage/
 .vscode/
 .netlify/
 *.log
+test-results/
+playwright-report/
