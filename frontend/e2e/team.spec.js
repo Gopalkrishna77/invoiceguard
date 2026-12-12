@@ -59,7 +59,7 @@ test('an owner builds a team and the audit log records it', async ({ page, brows
   await page.getByLabel('Role for Bo Clerk').selectOption('FINANCE_ADMIN')
   await expect(page.getByLabel('Role for Bo Clerk')).toHaveValue('FINANCE_ADMIN')
   await colleague.reload()
-  await expect(colleague.getByText('Finance admin', { exact: true })).toBeVisible()
+  await expect(colleague.getByRole('complementary').getByText('Finance admin', { exact: true })).toBeVisible()
 
   // The audit log tells the story.
   await menuLink(page, 'Audit log').click()
