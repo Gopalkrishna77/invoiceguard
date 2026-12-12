@@ -38,9 +38,13 @@ public class InvoiceLedger {
 		if (invoiceIds.isEmpty()) {
 			return List.of();
 		}
-		invoiceIds.forEach(id -> service.find(member, id));
+		// Lock first, then check: see InvoiceService.lockVisible.
 		List<Invoice> locked = invoices.lockAll(member.organizationId(), invoiceIds);
+		if (locked.size() != new java.util.HashSet<>(invoiceIds).size()) {
+			throw ApiException.notFound("Invoice");
+		}
 		for (Invoice invoice : locked) {
+			service.requireVisible(member, invoice);
 			if (!invoice.getCustomerId().equals(customerId)) {
 				throw invalid("That invoice belongs to a different customer.");
 			}

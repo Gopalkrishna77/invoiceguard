@@ -156,8 +156,7 @@ class PaymentService {
 	@Transactional
 	PaymentView allocate(CurrentMember member, UUID id, List<AllocationRequest> requested) {
 		member.require(Permission.RECORD_PAYMENTS);
-		find(member, id);
-		Payment payment = payments.lock(id, member.organizationId()).orElseThrow();
+		Payment payment = lockVisible(member, id);
 		if (payment.getStatus() != Payment.Status.RECORDED) {
 			throw ApiException.conflict("payment_reversed", "This payment was reversed and can’t be applied.");
 		}
@@ -176,8 +175,7 @@ class PaymentService {
 	@Transactional
 	PaymentView reverse(CurrentMember member, UUID id, String reason) {
 		member.require(Permission.REVERSE_PAYMENTS);
-		find(member, id);
-		Payment payment = payments.lock(id, member.organizationId()).orElseThrow();
+		Payment payment = lockVisible(member, id);
 		if (payment.getStatus() == Payment.Status.REVERSED) {
 			throw ApiException.conflict("already_reversed", "This payment has already been reversed.");
 		}
@@ -242,6 +240,13 @@ class PaymentService {
 		}
 		throw ApiException.conflict("idempotency_key_reused",
 				"This form was already used for a different payment. Reload the page and try again.");
+	}
+
+	/** Locks first, then checks visibility, for the reason given in InvoiceService.lockVisible. */
+	private Payment lockVisible(CurrentMember member, UUID id) {
+		Payment payment = payments.lock(id, member.organizationId()).orElseThrow(() -> ApiException.notFound("Payment"));
+		customers.findVisible(member, payment.getCustomerId()).orElseThrow(() -> ApiException.notFound("Payment"));
+		return payment;
 	}
 
 	private Payment find(CurrentMember member, UUID id) {

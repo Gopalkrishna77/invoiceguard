@@ -204,8 +204,7 @@ class InvoiceService {
 	@Transactional
 	InvoiceView issue(CurrentMember member, UUID id) {
 		member.require(Permission.ISSUE_INVOICES);
-		find(member, id);
-		Invoice invoice = invoices.lock(id, member.organizationId()).orElseThrow();
+		Invoice invoice = lockVisible(member, id);
 		requireDraft(invoice);
 		if (invoice.getLines().isEmpty()) {
 			throw ApiException.badRequest("no_lines", "Add at least one line before issuing.");
@@ -243,8 +242,7 @@ class InvoiceService {
 	@Transactional
 	InvoiceView voidInvoice(CurrentMember member, UUID id, String reason) {
 		member.require(Permission.VOID_INVOICES);
-		find(member, id);
-		Invoice invoice = invoices.lock(id, member.organizationId()).orElseThrow();
+		Invoice invoice = lockVisible(member, id);
 		if (invoice.getStatus() != Invoice.Status.ISSUED) {
 			throw ApiException.conflict("not_issued", "Only issued invoices can be voided.");
 		}
@@ -262,8 +260,7 @@ class InvoiceService {
 	@Transactional
 	InvoiceView writeOff(CurrentMember member, UUID id, String reason) {
 		member.require(Permission.VOID_INVOICES);
-		find(member, id);
-		Invoice invoice = invoices.lock(id, member.organizationId()).orElseThrow();
+		Invoice invoice = lockVisible(member, id);
 		if (invoice.getStatus() != Invoice.Status.ISSUED || invoice.balance().signum() == 0) {
 			throw ApiException.conflict("not_issued", "Only issued invoices with money owed can be written off.");
 		}
@@ -283,8 +280,7 @@ class InvoiceService {
 	@Transactional
 	InvoiceView creditNote(CurrentMember member, UUID id, InvoiceDtos.CreditNoteRequest body) {
 		member.require(Permission.VOID_INVOICES);
-		find(member, id);
-		Invoice invoice = invoices.lock(id, member.organizationId()).orElseThrow();
+		Invoice invoice = lockVisible(member, id);
 		if (invoice.getStatus() != Invoice.Status.ISSUED || invoice.balance().signum() == 0) {
 			throw ApiException.conflict("not_owed", "Credit notes can only reduce what is still owed on an issued invoice.");
 		}
@@ -330,6 +326,21 @@ class InvoiceService {
 	}
 
 	// ---- Shared ----
+
+	/**
+	 * Locks the invoice first and checks visibility afterwards. Loading it before locking could
+	 * leave an older copy in memory than the one the lock returns when another change lands in
+	 * between, which fails the request.
+	 */
+	Invoice lockVisible(CurrentMember member, UUID id) {
+		Invoice invoice = invoices.lock(id, member.organizationId()).orElseThrow(() -> ApiException.notFound("Invoice"));
+		requireVisible(member, invoice);
+		return invoice;
+	}
+
+	void requireVisible(CurrentMember member, Invoice invoice) {
+		customers.findVisible(member, invoice.getCustomerId()).orElseThrow(() -> ApiException.notFound("Invoice"));
+	}
 
 	Invoice find(CurrentMember member, UUID id) {
 		Invoice invoice = invoices.findByIdAndOrganizationId(id, member.organizationId())
