@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router'
 
 import { api } from '../../lib/api.js'
 
@@ -42,15 +41,17 @@ export function useApplySignIn() {
   }
 }
 
+/**
+ * Signs out. There is deliberately no redirect here: clearing the signed-in person makes the
+ * page guard show the sign-in page. A redirect after the server replies could arrive late and
+ * pull someone away from a page they had already moved to, such as "Forgot your password?".
+ */
 export function useSignOut() {
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
   return useMutation({
     mutationFn: () => api('/api/v1/auth/logout', { method: 'POST' }),
     onSettled: () => {
       queryClient.setQueryData(ME_KEY, null)
-      navigate('/login', { replace: true })
-      // The signed-in pages are gone by now, so nothing is watching this data any more.
       queryClient.removeQueries(accountData)
     },
   })
