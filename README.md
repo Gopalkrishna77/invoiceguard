@@ -2,7 +2,7 @@
 
 Invoicing and accounts receivable for freelancers, agencies and small businesses.
 
-**Status: milestone 1 of 8.** The app runs end to end but only shows a system status page. See [the plan](docs/PLAN.md).
+**Status: milestone 1 of 8.** The app runs locally end to end but only shows a system status page. It goes online in milestone 8. See [the plan](docs/PLAN.md).
 
 **Stack:** Java 21, Spring Boot 4.1, PostgreSQL 16, React 19 (JavaScript), Vite, Tailwind CSS
 

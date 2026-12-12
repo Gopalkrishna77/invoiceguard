@@ -1,6 +1,6 @@
 # Deploying InvoiceGuard (free hosting)
 
-Status: **not carried out yet.** Correct this guide as you go through it the first time.
+Status: **planned for milestone 8.** Correct this guide as you go through it the first time.
 
 Type secrets only into the Neon, Render and Netlify dashboards. Never put them in Git, chat or screenshots.
 

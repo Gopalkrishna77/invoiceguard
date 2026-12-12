@@ -4,8 +4,8 @@ Update this file at the end of every session. It is the place to resume from.
 
 ## Now
 
-- **Stage:** milestone 1, built and tested locally, not online yet
-- **Next action:** run `scripts/setup-local-db.ps1`, update Node, push to GitHub, then follow `DEPLOYMENT.md`
+- **Stage:** milestone 1, running locally; first GitHub checks in progress
+- **Next action:** milestone 2, accounts and organisations
 
 ## Milestones
 
@@ -13,14 +13,14 @@ Estimates assume 2–4 hours a day and are rough. Each milestone ends with the a
 
 | # | Milestone | Finished when | Days |
 |---|---|---|---|
-| 1 | **Skeleton online** | React page shows live health from Spring Boot and PostgreSQL, deployed, CI green, cold start measured | 3–4 |
+| 1 | **Skeleton** | React page shows live health from Spring Boot and PostgreSQL, CI green | 2–3 |
 | 2 | **Accounts and organisations** | Register, log in, reset password, invite, roles, audit log, isolation tests | 6–8 |
 | 3 | **Customers and settings** | Customers, company profile, logo, tax codes | 3–4 |
 | 4 | **Invoices** | Drafts, live preview, issue, numbering, PDF, void, write-off | 7–9 |
 | 5 | **Payments and credit notes** | Partial and split payments, reversals, credit notes, concurrency tests | 4–5 |
 | 6 | **Email, reminders, customer link** | Outbox, daily job, work queue, expiring links | 4–6 |
 | 7 | **Dashboard and reports** | Summary, aging, collections, CSV export | 3–4 |
-| 8 | **Launch** | Security pass, accessibility, restore test, demo data, docs, portfolio case study | 5–6 |
+| 8 | **Launch** | Deploy to Render, Neon and Netlify, measure cold start, security pass, accessibility, restore test, demo data, portfolio case study | 6–7 |
 
 **Total: 35–46 working days**, about 7–9 weeks at 5 days a week.
 
@@ -45,15 +45,17 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-09 | Local web app runs on port 5180, because the portfolio uses 5173 |
 | 2026-12-09 | The Docker image includes a class cache, which cut start-up CPU time by about 40% in local tests |
 | 2026-12-09 | Playwright end-to-end tests start in milestone 2, with the first real user journey |
+| 2026-12-12 | Build everything locally first; deploy in milestone 8. CI still runs on every push |
+| 2026-12-12 | GitHub repo is public: github.com/Gopalkrishna77/invoiceguard |
 
 ## Accounts needed
 
 | Service | When | Purpose |
 |---|---|---|
 | GitHub (have) | Milestone 1 | Code, CI, daily job |
-| Netlify (have) | Milestone 1 | Front end |
-| Render | Milestone 1 | Back end |
-| Neon | Milestone 1 | Database |
+| Netlify (have) | Milestone 8 | Front end |
+| Render | Milestone 8 | Back end |
+| Neon | Milestone 8 | Database |
 | Email provider | Milestone 6, optional | Only for real email; the demo does not need it |
 
 ## Progress log
@@ -62,3 +64,4 @@ Each feature follows the same order: migration → back end → tests → screen
 |---|---|---|---|
 | 2026-12-09 | Requirements, architecture and plan drafted | Nothing to test yet | None |
 | 2026-12-09 | Milestone 1 code: API, status page, migrations, database script, CI, Docker and hosting config | 6 back-end and 7 front-end tests passed locally; app checked in a browser | CI, the Docker image and hosting have not run yet. Cold start on the free host is not measured |
+| 2026-12-12 | Local databases created; code pushed to GitHub | 6 back-end tests passed against local PostgreSQL 16 | Hosting moved to milestone 8 |
