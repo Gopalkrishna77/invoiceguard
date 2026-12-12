@@ -2,7 +2,8 @@ FROM eclipse-temurin:21-jdk AS build
 WORKDIR /build
 COPY mvnw pom.xml ./
 COPY .mvn .mvn
-RUN sh mvnw -B -ntp dependency:go-offline
+# No separate "dependency:go-offline" step: it fails on a password-protected repository that
+# Flyway's own build file lists, which normal builds only warn about.
 COPY src src
 # Tests need PostgreSQL, so CI runs them before this image is built.
 RUN sh mvnw -B -ntp package -DskipTests \
