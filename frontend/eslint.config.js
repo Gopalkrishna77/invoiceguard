@@ -3,7 +3,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
 
 export default [
-  { ignores: ['dist', 'coverage'] },
+  { ignores: ['dist', 'dist-e2e', 'coverage', 'test-results', 'playwright-report'] },
   js.configs.recommended,
   {
     files: ['src/**/*.{js,jsx}'],
@@ -14,5 +14,5 @@ export default [
     plugins: { 'react-hooks': reactHooks },
     rules: reactHooks.configs.recommended.rules,
   },
-  { files: ['*.js', 'scripts/**'], languageOptions: { globals: globals.node } },
+  { files: ['*.js', 'scripts/**', 'e2e/**'], languageOptions: { globals: globals.node } },
 ]

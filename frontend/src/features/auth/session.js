@@ -26,12 +26,19 @@ export function can(me, permission) {
   return Boolean(me?.permissions?.includes(permission))
 }
 
-/** Stores a fresh sign-in and drops anything cached for a previous person or organisation. */
+/** Cached data that belongs to a person or organisation (everything but who is signed in and server status). */
+const accountData = { predicate: (q) => q.queryKey[0] !== 'me' && q.queryKey[0] !== 'status' }
+
+/**
+ * Stores a fresh sign-in. Other cached data is reset rather than removed: removing a query that
+ * a screen is watching leaves that screen stuck, while resetting makes it load again for the
+ * new person or organisation.
+ */
 export function useApplySignIn() {
   const queryClient = useQueryClient()
   return (me) => {
-    queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' })
     queryClient.setQueryData(ME_KEY, me)
+    queryClient.resetQueries(accountData)
   }
 }
 
@@ -41,9 +48,10 @@ export function useSignOut() {
   return useMutation({
     mutationFn: () => api('/api/v1/auth/logout', { method: 'POST' }),
     onSettled: () => {
-      queryClient.clear()
       queryClient.setQueryData(ME_KEY, null)
       navigate('/login', { replace: true })
+      // The signed-in pages are gone by now, so nothing is watching this data any more.
+      queryClient.removeQueries(accountData)
     },
   })
 }

@@ -46,9 +46,10 @@ export default defineConfig({
       },
     },
     {
-      command: 'npx vite --port 5181 --strictPort',
+      // The production build, as users get it. This also avoids clashing with a running dev server.
+      command: 'npx vite build --outDir dist-e2e && npx vite preview --outDir dist-e2e --port 5181 --strictPort',
       url: 'http://localhost:5181',
-      timeout: 60_000,
+      timeout: 120_000,
       reuseExistingServer: false,
       env: { API_PROXY_TARGET: 'http://localhost:8081' },
     },
