@@ -7,11 +7,26 @@ public class ApiException extends RuntimeException {
 
 	private final HttpStatus status;
 	private final String code;
+	private final String field;
 
 	public ApiException(HttpStatus status, String code, String message) {
+		this(status, code, message, null);
+	}
+
+	private ApiException(HttpStatus status, String code, String message, String field) {
 		super(message);
 		this.status = status;
 		this.code = code;
+		this.field = field;
+	}
+
+	/** A problem with one field, shown next to that field in the form. */
+	public static ApiException field(HttpStatus status, String code, String field, String message) {
+		return new ApiException(status, code, message, field);
+	}
+
+	public String field() {
+		return field;
 	}
 
 	public HttpStatus status() {

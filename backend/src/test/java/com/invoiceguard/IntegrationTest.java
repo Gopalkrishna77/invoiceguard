@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.regex.Matcher;
@@ -54,8 +55,9 @@ public abstract class IntegrationTest {
 	@BeforeEach
 	void emptyDatabase() {
 		jdbc.sql("""
-				TRUNCATE audit_event, email_message, password_reset_token, invitation, membership, app_user,
-				         organization, spring_session_attributes, spring_session CASCADE
+				TRUNCATE audit_event, email_message, password_reset_token, invitation, customer_contact, customer,
+				         tax_component, tax_code, organization_logo, membership, app_user, organization,
+				         spring_session_attributes, spring_session CASCADE
 				""").update();
 		limits.resetAll();
 	}
@@ -99,6 +101,14 @@ public abstract class IntegrationTest {
 			request.cookie(session);
 		}
 		return mvc.perform(request);
+	}
+
+	protected ResultActions putAs(Cookie session, String url, String json) throws Exception {
+		return send(put(url), session, json);
+	}
+
+	protected ResultActions postAs(Cookie session, String url, String json) throws Exception {
+		return send(post(url), session, json);
 	}
 
 	protected ResultActions getAs(Cookie session, String url) throws Exception {

@@ -23,6 +23,11 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      # Logos are checked against 256 KB in code; this stops anything much larger early.
+      max-file-size: 300KB
+      max-request-size: 320KB
   session:
     # Cookie and time limits are set in identity/SessionConfig.java.
     jdbc:

@@ -14,6 +14,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /** Turns errors into RFC 9457 problem responses with a stable `code` the web app can rely on. */
@@ -29,6 +30,9 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	ProblemDetail handleApiException(ApiException ex) {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.status(), ex.getMessage());
 		problem.setProperty("code", ex.code());
+		if (ex.field() != null) {
+			problem.setProperty("errors", List.of(new FieldProblem(ex.field(), ex.getMessage())));
+		}
 		return problem;
 	}
 
@@ -40,6 +44,15 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 				"This conflicts with a change made at the same time. Refresh and try again.");
 		problem.setProperty("code", "conflict");
 		return problem;
+	}
+
+	@Override
+	protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.PAYLOAD_TOO_LARGE,
+				"That file is too large. Use one under 256 KB.");
+		problem.setProperty("code", "file_too_large");
+		return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(problem);
 	}
 
 	@Override

@@ -23,7 +23,61 @@ public class Organization {
 
 	private Instant createdAt;
 
+	private Instant updatedAt;
+
+	private String legalName;
+
+	private String email;
+
+	private String phone;
+
+	private String website;
+
+	private String taxNumber;
+
+	private String addressLine1;
+
+	private String addressLine2;
+
+	private String city;
+
+	private String region;
+
+	private String postalCode;
+
+	private String countryCode;
+
+	private String defaultCurrency = "INR";
+
+	private String timeZone = "Asia/Kolkata";
+
+	private int paymentTermsDays = 30;
+
 	protected Organization() {
+	}
+
+	void updateProfile(OrganizationProfile p) {
+		this.name = p.name();
+		this.legalName = p.legalName();
+		this.email = p.email();
+		this.phone = p.phone();
+		this.website = p.website();
+		this.taxNumber = p.taxNumber();
+		this.addressLine1 = p.addressLine1();
+		this.addressLine2 = p.addressLine2();
+		this.city = p.city();
+		this.region = p.region();
+		this.postalCode = p.postalCode();
+		this.countryCode = p.countryCode();
+		this.defaultCurrency = p.defaultCurrency();
+		this.timeZone = p.timeZone();
+		this.paymentTermsDays = p.paymentTermsDays();
+		this.updatedAt = Instant.now();
+	}
+
+	public OrganizationProfile profile() {
+		return new OrganizationProfile(name, legalName, email, phone, website, taxNumber, addressLine1, addressLine2,
+				city, region, postalCode, countryCode, defaultCurrency, timeZone, paymentTermsDays);
 	}
 
 	Organization(String name) {
