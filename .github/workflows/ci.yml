@@ -105,7 +105,7 @@ jobs:
       - name: Show what the page looked like when a browser test failed
         if: failure()
         working-directory: frontend
-        run: for f in test-results/*/error-context.md; do echo "=== $f"; sed -n '/# Page snapshot/,$p' "$f"; done
+        run: for f in test-results/*/error-context.md; do echo "=== $f"; cat "$f"; done
 
   image:
     needs: backend
