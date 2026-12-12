@@ -24,6 +24,7 @@ test('an owner builds a team and the audit log records it', async ({ page, brows
 
   // Register a new organisation.
   await page.goto('/register')
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
   await page.getByLabel('Organisation name').fill('Acme Studio')
   await page.getByLabel('Your name').fill('Ada Owner')
   await page.getByLabel('Email address').fill(ownerEmail)
@@ -33,6 +34,7 @@ test('an owner builds a team and the audit log records it', async ({ page, brows
 
   // Invite a colleague as an accountant.
   await menuLink(page, 'Team').click()
+  await expect(page.getByRole('heading', { name: 'Team' })).toBeVisible()
   const invite = page.getByRole('region', { name: 'Invite someone' })
   await invite.getByLabel('Email address').fill(colleagueEmail)
   await invite.getByLabel('Role').selectOption('ACCOUNTANT')
@@ -56,6 +58,7 @@ test('an owner builds a team and the audit log records it', async ({ page, brows
 
   // The owner promotes them, and the colleague sees it on their next page load.
   await page.goto('/settings/team')
+  await expect(page.getByRole('heading', { name: 'Team' })).toBeVisible()
   await page.getByLabel('Role for Bo Clerk').selectOption('FINANCE_ADMIN')
   await expect(page.getByLabel('Role for Bo Clerk')).toHaveValue('FINANCE_ADMIN')
   await colleague.reload()
@@ -78,6 +81,7 @@ test('an owner builds a team and the audit log records it', async ({ page, brows
 test('a forgotten password can be reset from the emailed link', async ({ page }) => {
   const email = uniqueEmail('cy')
   await page.goto('/register')
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
   await page.getByLabel('Organisation name').fill('Cy Consulting')
   await page.getByLabel('Your name').fill('Cy Lee')
   await page.getByLabel('Email address').fill(email)
@@ -85,16 +89,20 @@ test('a forgotten password can be reset from the emailed link', async ({ page })
   await page.getByRole('button', { name: 'Create account' }).click()
   await page.getByRole('button', { name: 'Sign out' }).click()
 
+  // Wait for each new page before typing, or the text can land in the page that is leaving.
   await page.getByRole('link', { name: 'Forgot your password?' }).click()
+  await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible()
   await page.getByLabel('Email address').fill(email)
   await page.getByRole('button', { name: 'Send reset link' }).click()
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible()
 
   await page.goto(await linkFromMailbox(page, email))
+  await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible()
   await page.getByLabel('New password', { exact: true }).fill('a brand new passphrase')
   await page.getByLabel('Repeat the new password').fill('a brand new passphrase')
   await page.getByRole('button', { name: 'Change password' }).click()
   await expect(page.getByText('Your password has been changed.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
 
   await page.getByLabel('Email address').fill(email)
   await page.getByLabel('Password', { exact: true }).fill('a brand new passphrase')
