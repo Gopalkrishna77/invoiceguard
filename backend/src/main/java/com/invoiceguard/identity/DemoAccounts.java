@@ -11,7 +11,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,22 +32,26 @@ public class DemoAccounts {
 	public record Sandbox(CurrentMember owner, Map<String, CurrentMember> teammates) {
 	}
 
+	/**
+	 * Not a valid hash, so no password can ever match it. Hashing a random password instead would
+	 * add seconds to every demo start on a small server.
+	 */
+	private static final String NO_PASSWORD = "demo-account-without-a-password";
+
 	private final OrganizationRepository organizations;
 	private final AppUserRepository users;
 	private final MembershipRepository memberships;
-	private final PasswordEncoder passwordEncoder;
 	private final AuditLog audit;
 	private final Sessions sessions;
 	private final JdbcClient jdbc;
 	private final EntityManager entityManager;
 
 	DemoAccounts(OrganizationRepository organizations, AppUserRepository users, MembershipRepository memberships,
-			PasswordEncoder passwordEncoder, AuditLog audit, Sessions sessions, JdbcClient jdbc,
+			AuditLog audit, Sessions sessions, JdbcClient jdbc,
 			EntityManager entityManager) {
 		this.organizations = organizations;
 		this.users = users;
 		this.memberships = memberships;
-		this.passwordEncoder = passwordEncoder;
 		this.audit = audit;
 		this.sessions = sessions;
 		this.jdbc = jdbc;
@@ -82,8 +85,7 @@ public class DemoAccounts {
 		String local = fullName.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z]+", ".");
 		String email = local + "." + SecureTokens.newToken().substring(0, 10).toLowerCase(java.util.Locale.ROOT)
 				+ "@demo.invoiceguard.invalid";
-		// A hash of a random value nobody keeps, so no password can ever match.
-		AppUser user = users.save(new AppUser(email, fullName, passwordEncoder.encode(SecureTokens.newToken())));
+		AppUser user = users.save(new AppUser(email, fullName, NO_PASSWORD));
 		Membership membership = memberships.save(new Membership(organization.getId(), user.getId(), role));
 		entityManager.flush();
 		jdbc.sql("UPDATE app_user SET is_demo = true WHERE id = :id").param("id", user.getId()).update();

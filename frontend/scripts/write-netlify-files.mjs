@@ -21,8 +21,16 @@ if (url.protocol !== 'https:' || value !== url.origin) {
 
 writeFileSync('dist/_redirects', `/api/*  ${url.origin}/api/:splat  200!\n/*  /index.html  200\n`)
 
+// Netlify's free plan adds a small badge to every page, drawn by one inline script and one inline
+// style. Allowing exactly those two by fingerprint keeps all other inline code blocked. If Netlify
+// changes the badge, the browser console shows the new fingerprints.
+const badgeScript = "'sha256-BkKP2XO6WOEc3kXOiLr2ZoY83hamalKjPY9xBcbXVuw='"
+const badgeStyle = "'sha256-klHda066LIlIo80KBPffD41FmhyW0AyzATtgqLvl6lc='"
+
 const csp = [
   "default-src 'self'",
+  `script-src 'self' ${badgeScript}`,
+  `style-src 'self' ${badgeStyle}`,
   `connect-src 'self' ${url.origin}`,
   "img-src 'self' data:",
   "object-src 'none'",

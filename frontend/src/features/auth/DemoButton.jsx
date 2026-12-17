@@ -40,6 +40,9 @@ export function DemoButton() {
       <Button className="mt-3 w-full" loading={starting} onClick={start}>
         {starting ? 'Preparing your demo…' : 'Try the live demo'}
       </Button>
+      <p role="status" className="mt-2 text-sm text-ink-soft empty:hidden">
+        {starting && 'Filling it with sample data. This can take about 15 seconds on this free server.'}
+      </p>
     </section>
   )
 }
