@@ -55,9 +55,24 @@ public class MailOutbox {
 			.param("to", to)
 			.param("subject", subject)
 			.param("body", body)
-			.param("status", sender.live() ? "PENDING" : "CAPTURED")
+			.param("status", sender.live() && !inDemo(organizationId) ? "PENDING" : "CAPTURED")
 			.update();
 		return id;
+	}
+
+	/** Demo sandboxes never send real email: visitors could otherwise use them to reach anyone. */
+	private boolean inDemo(UUID organizationId) {
+		return organizationId != null && jdbc.sql("SELECT is_demo FROM organization WHERE id = :org")
+			.param("org", organizationId)
+			.query(Boolean.class)
+			.optional()
+			.orElse(false);
+	}
+
+	/** One organisation's emails, newest first. */
+	@Transactional(readOnly = true)
+	public List<Message> forOrganization(UUID organizationId, int limit) {
+		return query("WHERE organization_id = :org ORDER BY created_at DESC", organizationId, null, limit);
 	}
 
 	/** Emails sent (or captured) about one invoice, newest first. */

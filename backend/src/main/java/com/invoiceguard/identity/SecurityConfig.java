@@ -36,7 +36,7 @@ class SecurityConfig implements WebMvcConfigurer {
 	private static final String[] PUBLIC_POSTS = { "/api/v1/auth/register", "/api/v1/auth/login",
 			"/api/v1/auth/forgot-password", "/api/v1/auth/reset-password", "/api/v1/invitations/lookup",
 			"/api/v1/invitations/accept", "/api/v1/portal/invoice", "/api/v1/portal/invoice/pdf",
-			"/api/v1/internal/jobs/daily" };
+			"/api/v1/internal/jobs/daily", "/api/v1/demo/start" };
 
 	private final CurrentMemberResolver currentMemberResolver;
 

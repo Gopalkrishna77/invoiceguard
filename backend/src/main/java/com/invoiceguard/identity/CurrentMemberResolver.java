@@ -75,7 +75,7 @@ class CurrentMemberResolver implements HandlerMethodArgumentResolver {
 		Organization organization = organizations.findById(organizationId)
 			.orElseThrow(CurrentMemberResolver::notSignedIn);
 		return new CurrentMember(user.getId(), user.getFullName(), user.getEmail(), organization.getId(),
-				organization.getName(), membership.getId(), membership.getRole());
+				organization.getName(), membership.getId(), membership.getRole(), organization.getDemoExpiresAt());
 	}
 
 	private static ApiException notSignedIn() {

@@ -19,14 +19,20 @@ class StatusController {
 
 	private static final Logger log = LoggerFactory.getLogger(StatusController.class);
 
-	record StatusResponse(String api, String database, String version, Instant serverTime) {
+	record Features(boolean registration, boolean demo) {
+	}
+
+	record StatusResponse(String api, String database, String version, Instant serverTime, Features features) {
 	}
 
 	private final JdbcClient jdbc;
 	private final String version;
+	private final Features features;
 
-	StatusController(JdbcClient jdbc, @Value("${app.version}") String version) {
+	StatusController(JdbcClient jdbc, @Value("${app.version}") String version,
+			@Value("${app.registration-enabled}") boolean registration, @Value("${app.demo.enabled}") boolean demo) {
 		this.jdbc = jdbc;
+		this.features = new Features(registration, demo);
 		this.version = version.length() > 7 ? version.substring(0, 7) : version;
 	}
 
@@ -35,7 +41,7 @@ class StatusController {
 		boolean databaseUp = databaseResponds();
 		return ResponseEntity.status(databaseUp ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE)
 			.cacheControl(CacheControl.noStore())
-			.body(new StatusResponse("UP", databaseUp ? "UP" : "DOWN", version, Instant.now()));
+			.body(new StatusResponse("UP", databaseUp ? "UP" : "DOWN", version, Instant.now(), features));
 	}
 
 	private boolean databaseResponds() {

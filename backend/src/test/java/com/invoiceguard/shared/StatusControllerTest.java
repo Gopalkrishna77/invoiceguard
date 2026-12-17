@@ -17,7 +17,7 @@ class StatusControllerTest {
 		JdbcClient jdbc = mock(JdbcClient.class);
 		when(jdbc.sql(anyString())).thenThrow(new DataAccessResourceFailureException("connection refused"));
 
-		var response = new StatusController(jdbc, "dev").status();
+		var response = new StatusController(jdbc, "dev", false, true).status();
 
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
 		assertThat(response.getBody().database()).isEqualTo("DOWN");

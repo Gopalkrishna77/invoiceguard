@@ -17,6 +17,8 @@ export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
   retries: process.env.CI ? 1 : 0,
+  // Several browsers at once starve the API on a small laptop and cause false time-outs.
+  workers: process.env.CI ? undefined : 1,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: 'http://localhost:5181',
@@ -44,6 +46,7 @@ export default defineConfig({
         APP_WEB_ORIGIN: 'http://localhost:5181',
         APP_DEV_MAILBOX: 'true',
         APP_JOBS_SECRET: 'e2e-job-secret',
+        APP_DEMO_PER_ADDRESS_PER_HOUR: '1000',
       },
     },
     {

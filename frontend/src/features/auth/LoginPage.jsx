@@ -7,7 +7,9 @@ import { z } from 'zod'
 import { Alert, Button, TextField } from '../../components/ui.jsx'
 import { api } from '../../lib/api.js'
 import { applyServerErrors, emailField } from '../../lib/forms.js'
+import { useFeatures } from '../status/features.js'
 import { AuthLayout } from './AuthLayout.jsx'
+import { DemoButton } from './DemoButton.jsx'
 import { useApplySignIn } from './session.js'
 
 const schema = z.object({
@@ -17,6 +19,7 @@ const schema = z.object({
 
 export function LoginPage() {
   const location = useLocation()
+  const features = useFeatures()
   const applySignIn = useApplySignIn()
   const [formError, setFormError] = useState(null)
   const {
@@ -41,14 +44,26 @@ export function LoginPage() {
       title="Sign in"
       description="Welcome back."
       footer={
-        <>
-          New to InvoiceGuard?{' '}
-          <Link to="/register" className="font-medium text-brand underline">
-            Create an account
-          </Link>
-        </>
+        features.registration && (
+          <>
+            New to InvoiceGuard?{' '}
+            <Link to="/register" className="font-medium text-brand underline">
+              Create an account
+            </Link>
+          </>
+        )
       }
     >
+      {features.demo && (
+        <div className="mb-6 space-y-6">
+          <DemoButton />
+          <p className="flex items-center gap-3 text-xs tracking-wide text-ink-soft uppercase">
+            <span aria-hidden="true" className="h-px flex-1 bg-line" />
+            or sign in
+            <span aria-hidden="true" className="h-px flex-1 bg-line" />
+          </p>
+        </div>
+      )}
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
         {location.state?.notice && <Alert tone="success">{location.state.notice}</Alert>}
         {formError && <Alert tone="error">{formError}</Alert>}

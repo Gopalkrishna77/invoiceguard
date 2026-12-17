@@ -148,7 +148,8 @@ class ReminderService {
 		return created;
 	}
 
-	private int runFor(UUID organizationId) {
+	/** Creates the reminders due today in one organisation. Callers supply the transaction. */
+	int runFor(UUID organizationId) {
 		LocalDate today = organizations.today(organizationId);
 		List<Integer> offsets = rules(organizationId).stream().filter(Rule::enabled).map(Rule::offsetDays).toList();
 		boolean autoSend = autoSend(organizationId);

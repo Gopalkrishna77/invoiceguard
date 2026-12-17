@@ -55,6 +55,10 @@ public class Organization {
 
 	private String invoicePrefix = "INV-";
 
+	/** Set only on sandboxes of the public demo, by {@link DemoAccounts}. */
+	@jakarta.persistence.Column(insertable = false, updatable = false)
+	private Instant demoExpiresAt;
+
 	protected Organization() {
 	}
 
@@ -94,5 +98,9 @@ public class Organization {
 
 	public String getName() {
 		return name;
+	}
+
+	public Instant getDemoExpiresAt() {
+		return demoExpiresAt;
 	}
 }

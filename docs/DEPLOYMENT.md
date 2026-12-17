@@ -1,6 +1,6 @@
 # Deploying InvoiceGuard (free hosting)
 
-Status: **planned for milestone 8.** Correct this guide as you go through it the first time.
+Status: **in progress (milestone 8); nothing is online yet.** Correct this guide as you go through it the first time.
 
 Type secrets only into the Neon, Render and Netlify dashboards. Never put them in Git, chat or screenshots.
 
@@ -21,6 +21,8 @@ Type secrets only into the Neon, Render and Netlify dashboards. Never put them i
 
 Neon shows an address starting with `postgresql://user:password@`. Java needs the `jdbc:` form above, without the user and password.
 
+`render.yaml` already turns sign-ups off, the demo on, and real email off. Render also asks for `APP_JOBS_SECRET` (see below).
+
 3. When it is live, open `https://YOUR-API.onrender.com/health`. It should show `{"status":"UP"}`.
 
 ### Email and the daily job (optional at first)
@@ -36,6 +38,18 @@ Neon shows an address starting with `postgresql://user:password@`. Java needs th
 **Never set `APP_DEV_MAILBOX=true` on a public server.** It shows every email, including password-reset links, to anyone.
 
 In GitHub → Settings → Secrets and variables → Actions, add `API_ORIGIN` (the Render address) and `APP_JOBS_SECRET`. The **Daily reminders** workflow then wakes the server each morning and runs the reminder check.
+
+### The public demo
+"Try the live demo" gives each visitor their own organisation with sample data. Email in a demo is never sent, whatever the mail provider.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `APP_DEMO_ENABLED` | `true` | Turns the demo on or off |
+| `APP_DEMO_LIFETIME_HOURS` | `24` | Age at which a sandbox is deleted |
+| `APP_DEMO_MAX_LIVE` | `300` | Most sandboxes at one time |
+| `APP_DEMO_PER_ADDRESS_PER_HOUR` | `10` | New sandboxes per network address |
+
+Expired sandboxes are deleted every 20 minutes while the server is awake, and before each new demo starts.
 
 ## 3. Web app: Netlify
 1. Add a new site from the same repository. Netlify reads `netlify.toml`.

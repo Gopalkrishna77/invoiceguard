@@ -7,6 +7,7 @@ import { LoginPage } from '../features/auth/LoginPage.jsx'
 import { ForgotPasswordPage, ResetPasswordPage } from '../features/auth/PasswordResetPages.jsx'
 import { RegisterPage } from '../features/auth/RegisterPage.jsx'
 import { DashboardPage } from '../features/dashboard/DashboardPage.jsx'
+import { EmailsPage } from '../features/emails/EmailsPage.jsx'
 import { MailboxPage } from '../features/dev/MailboxPage.jsx'
 import { RequireAuth } from '../features/shell/AppShell.jsx'
 import { TeamPage } from '../features/team/TeamPage.jsx'
@@ -61,6 +62,7 @@ const pages = [
       { path: 'settings/tax', element: <TaxCodesPage /> },
       { path: 'settings/team', element: <TeamPage /> },
       { path: 'settings/audit', element: <AuditPage /> },
+      { path: 'settings/emails', element: <EmailsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

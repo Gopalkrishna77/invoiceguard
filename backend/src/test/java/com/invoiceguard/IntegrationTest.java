@@ -140,7 +140,7 @@ public abstract class IntegrationTest {
 		return JsonPath.read(result.getResponse().getContentAsString(), path).toString();
 	}
 
-	private static Cookie sessionCookie(MvcResult result) {
+	protected static Cookie sessionCookie(MvcResult result) {
 		Cookie cookie = result.getResponse().getCookie("IG_SESSION");
 		if (cookie == null) {
 			throw new AssertionError("No session cookie was set");

@@ -60,7 +60,7 @@ final class IdentityDtos {
 
 		static MeResponse of(CurrentMember m, List<OrganizationOption> organizations) {
 			return new MeResponse(new UserInfo(m.userId(), m.fullName(), m.email()),
-					new OrganizationInfo(m.organizationId(), m.organizationName()), m.role(), m.permissions(),
+					new OrganizationInfo(m.organizationId(), m.organizationName(), m.demoExpiresAt()), m.role(), m.permissions(),
 					organizations);
 		}
 	}
@@ -68,7 +68,7 @@ final class IdentityDtos {
 	record UserInfo(UUID id, String fullName, String email) {
 	}
 
-	record OrganizationInfo(UUID id, String name) {
+	record OrganizationInfo(UUID id, String name, Instant demoExpiresAt) {
 	}
 
 	record InvitationView(UUID id, String email, Role role, Instant createdAt, Instant expiresAt, boolean expired) {

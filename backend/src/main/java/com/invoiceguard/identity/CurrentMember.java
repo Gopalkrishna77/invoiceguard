@@ -1,5 +1,6 @@
 package com.invoiceguard.identity;
 
+import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 
@@ -11,7 +12,12 @@ import com.invoiceguard.shared.ApiException;
  * from the session, never from the request, which is what keeps tenants apart.
  */
 public record CurrentMember(UUID userId, String fullName, String email, UUID organizationId, String organizationName,
-		UUID membershipId, Role role) {
+		UUID membershipId, Role role, Instant demoExpiresAt) {
+
+	/** True in a sandbox of the public demo, which is deleted at {@link #demoExpiresAt}. */
+	public boolean inDemo() {
+		return demoExpiresAt != null;
+	}
 
 	public boolean can(Permission permission) {
 		return role.can(permission);

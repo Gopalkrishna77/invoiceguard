@@ -8,6 +8,8 @@ import {
   FileText,
   LayoutDashboard,
   LogOut,
+  Mail,
+  Sparkles,
   Menu,
   Percent,
   ScrollText,
@@ -20,7 +22,7 @@ import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-route
 
 import { Button, FullPageLoader } from '../../components/ui.jsx'
 import { api } from '../../lib/api.js'
-import { roleLabel } from '../../lib/labels.js'
+import { formatDateTime, roleLabel } from '../../lib/labels.js'
 import { Brand } from '../auth/AuthLayout.jsx'
 import { can, useApplySignIn, useMe, useSignOut } from '../auth/session.js'
 
@@ -69,6 +71,7 @@ function navigationFor(me) {
         { to: '/settings/tax', label: 'Tax codes', icon: Percent },
         { to: '/settings/reminders', label: 'Reminders', icon: CalendarClock },
         { to: '/settings/team', label: 'Team', icon: Users },
+        can(me, 'MANAGE_SETTINGS') && { to: '/settings/emails', label: 'Sent emails', icon: Mail },
         can(me, 'VIEW_AUDIT_LOG') && { to: '/settings/audit', label: 'Audit log', icon: ScrollText },
       ].filter(Boolean),
     },
@@ -100,6 +103,9 @@ function AppShell({ me }) {
       {menuOpen && <MobileMenu me={me} onClose={() => setMenuOpen(false)} />}
 
       <main id="main" className="mx-auto w-full max-w-5xl min-w-0 px-5 py-8 sm:px-8 lg:py-10">
+        {me.organization.demoExpiresAt && (
+          <DemoBanner expiresAt={me.organization.demoExpiresAt} canSeeEmails={can(me, 'MANAGE_SETTINGS')} />
+        )}
         <Outlet />
       </main>
     </div>
@@ -150,7 +156,7 @@ function Sidebar({ me, onNavigate }) {
       </div>
       <OrganizationSwitcher me={me} />
 
-      <nav aria-label="Main" className="mt-6 space-y-6">
+      <nav aria-label="Main" className="mt-6 min-h-0 flex-1 space-y-6 overflow-y-auto pb-4">
         {navigationFor(me).map((group) => (
           <div key={group.title ?? 'main'}>
             {group.title && (
@@ -179,7 +185,7 @@ function Sidebar({ me, onNavigate }) {
         ))}
       </nav>
 
-      <div className="mt-auto border-t border-line px-2 pt-4">
+      <div className="shrink-0 border-t border-line px-2 pt-4">
         <p className="truncate text-sm font-medium">{me.user.fullName}</p>
         <p className="truncate text-sm text-ink-soft">{me.user.email}</p>
         <Button
@@ -237,5 +243,33 @@ function OrganizationSwitcher({ me }) {
       )}
       <p className="mt-0.5 text-xs text-ink-soft">{roleLabel(me.role)}</p>
     </div>
+  )
+}
+
+/** Reminds visitors that this is a private sandbox with made-up data, and when it goes. */
+function DemoBanner({ expiresAt, canSeeEmails }) {
+  return (
+    <aside
+      aria-label="Demo"
+      className="mb-6 flex items-start gap-2.5 rounded-lg border border-brand/30 bg-brand/5 px-3.5 py-3 text-sm"
+    >
+      <Sparkles aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand" />
+      <p>
+        <strong className="font-semibold">Demo sandbox.</strong> Everything here is fictional and private to you. Try
+        anything: it’s deleted on <time dateTime={expiresAt}>{formatDateTime(expiresAt)}</time>. Emails are never really
+        sent
+        {canSeeEmails ? (
+          <>
+            ; read them under{' '}
+            <NavLink to="/settings/emails" className="font-medium text-brand underline">
+              Sent emails
+            </NavLink>
+            .
+          </>
+        ) : (
+          '.'
+        )}
+      </p>
+    </aside>
   )
 }

@@ -7,7 +7,9 @@ import { z } from 'zod'
 import { Alert, Button, TextField } from '../../components/ui.jsx'
 import { api } from '../../lib/api.js'
 import { applyServerErrors, emailField, newPasswordField } from '../../lib/forms.js'
+import { useFeatures } from '../status/features.js'
 import { AuthLayout } from './AuthLayout.jsx'
+import { DemoButton } from './DemoButton.jsx'
 import { useApplySignIn } from './session.js'
 
 const schema = z.object({
@@ -22,6 +24,31 @@ const schema = z.object({
 })
 
 export function RegisterPage() {
+  const features = useFeatures()
+  if (!features.registration) return <RegistrationClosed demo={features.demo} />
+  return <RegistrationForm />
+}
+
+function RegistrationClosed({ demo }) {
+  return (
+    <AuthLayout
+      title="Sign-ups are closed"
+      description="This is a portfolio demo, so new accounts are switched off."
+      footer={
+        <>
+          Already have an account?{' '}
+          <Link to="/login" className="font-medium text-brand underline">
+            Sign in
+          </Link>
+        </>
+      }
+    >
+      {demo && <DemoButton />}
+    </AuthLayout>
+  )
+}
+
+function RegistrationForm() {
   const applySignIn = useApplySignIn()
   const [formError, setFormError] = useState(null)
   const {
