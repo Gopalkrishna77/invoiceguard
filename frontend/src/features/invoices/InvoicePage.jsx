@@ -197,7 +197,7 @@ function InvoiceDetail({ invoice: i, showHistory }) {
 }
 
 const DELIVERY_STATUS = {
-  CAPTURED: 'Saved to the local mailbox',
+  CAPTURED: 'Not sent (kept in Sent emails)',
   PENDING: 'Waiting to send',
   SENT: 'Sent',
   FAILED: 'Failed to send',

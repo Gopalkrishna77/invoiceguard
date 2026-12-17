@@ -47,7 +47,7 @@ test('an invoice is emailed, opened by the customer, and chased by a reminder', 
   await expect(page.getByLabel('To', { exact: true })).toHaveValue(`accounts.${stamp}@northwind.test`)
   await page.getByLabel('Message', { exact: true }).fill('Thanks for working with us.')
   await page.getByRole('button', { name: 'Send invoice' }).click()
-  await expect(page.getByRole('region', { name: 'Emails' })).toContainText('Saved to the local mailbox')
+  await expect(page.getByRole('region', { name: 'Emails' })).toContainText('Not sent (kept in Sent emails)')
 
   // The customer opens the link in their own browser and downloads the PDF.
   const link = await linkFromMailbox(page, `Invoice INV-00001 from Acme ${stamp}`)
