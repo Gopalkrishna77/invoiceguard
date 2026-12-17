@@ -94,6 +94,8 @@ export function describeAuditEvent({ action, details = {} }) {
       return `skipped a reminder for invoice ${details.number}`
     case 'reminders.updated':
       return 'changed the reminder schedule'
+    case 'report.exported':
+      return `downloaded the ${details.report} report (${details.rows} rows)`
     case 'auth.signed_in':
       return 'signed in'
     case 'auth.password_reset':

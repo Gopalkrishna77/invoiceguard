@@ -3,6 +3,7 @@ import {
   BellRing,
   Building2,
   CalendarClock,
+  ChartColumn,
   Contact,
   FileText,
   LayoutDashboard,
@@ -58,6 +59,7 @@ function navigationFor(me) {
           icon: BellRing,
         },
         { to: '/customers', label: 'Customers', icon: Contact },
+        can(me, 'VIEW_REPORTS') && { to: '/reports', label: 'Reports', icon: ChartColumn },
       ].filter(Boolean),
     },
     {

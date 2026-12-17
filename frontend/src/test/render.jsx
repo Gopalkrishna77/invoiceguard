@@ -107,12 +107,20 @@ export const organization = {
   hasLogo: false,
 }
 
-/** The requests the dashboard makes, answered with an empty organisation. */
+/** The requests the dashboard makes, answered for an organisation with nothing yet. */
 export const dashboardHandlers = {
   'GET /api/v1/members': { items: [], totalItems: 1 },
   'GET /api/v1/organization': organization,
   'GET /api/v1/tax-codes': [],
   'GET /api/v1/customers?q=&archived=false&page=0&size=25': { items: [], totalItems: 0, totalPages: 0 },
+  'GET /api/v1/invoices?q=&status=ALL&page=0&size=25': { items: [], totalItems: 0, totalPages: 0 },
   'GET /api/v1/audit-events?size=5': { items: [] },
-  'GET /api/v1/invoices?q=&status=OUTSTANDING&page=0&size=25': { items: [], totalItems: 0, totalPages: 0 },
+  'GET /api/v1/reports/summary': {
+    asOf: '2026-12-17',
+    currencies: [],
+    averageDaysToPay: null,
+    paidInvoicesMeasured: 0,
+  },
+  'GET /api/v1/reports/trend?months=12': { asOf: '2026-12-17', currencies: [] },
+  'GET /api/v1/reports/aging': { asOf: '2026-12-17', currencies: [] },
 }

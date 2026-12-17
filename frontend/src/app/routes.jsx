@@ -10,6 +10,7 @@ import { DashboardPage } from '../features/dashboard/DashboardPage.jsx'
 import { MailboxPage } from '../features/dev/MailboxPage.jsx'
 import { RequireAuth } from '../features/shell/AppShell.jsx'
 import { TeamPage } from '../features/team/TeamPage.jsx'
+import { ReportsPage } from '../features/reports/ReportsPage.jsx'
 import { CustomerInvoicePage } from '../features/portal/CustomerInvoicePage.jsx'
 import { ReminderSettingsPage } from '../features/reminders/ReminderSettingsPage.jsx'
 import { WorkQueuePage } from '../features/reminders/WorkQueuePage.jsx'
@@ -54,6 +55,7 @@ const pages = [
       { path: 'payments/new', element: <RecordPaymentPage /> },
       { path: 'payments/:id', element: <PaymentPage /> },
       { path: 'follow-ups', element: <WorkQueuePage /> },
+      { path: 'reports', element: <ReportsPage /> },
       { path: 'settings/reminders', element: <ReminderSettingsPage /> },
       { path: 'settings/organization', element: <OrganizationPage /> },
       { path: 'settings/tax', element: <TaxCodesPage /> },

@@ -11,6 +11,9 @@
   --good: #1c7a55;
   --wait: #946200;
   --bad: #b3361f;
+  /* Chart series, from the validated reference palette (blue, orange). */
+  --series-1: #257de0;
+  --series-2: #f47230;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -25,6 +28,8 @@
     --good: #6fd3a5;
     --wait: #e6b450;
     --bad: #f08a72;
+    --series-1: #338ced;
+    --series-2: #e76624;
   }
 }
 
@@ -40,6 +45,8 @@
   --color-good: var(--good);
   --color-wait: var(--wait);
   --color-bad: var(--bad);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
 }
 
 body {

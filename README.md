@@ -2,7 +2,7 @@
 
 Invoicing and accounts receivable for freelancers, agencies and small businesses.
 
-**Status: milestone 6 of 8.** You can set up an organisation and team, manage customers and tax codes, issue and email invoices with PDFs and customer links, record payments and credit notes, and chase overdue invoices with reminders. Reports come next. It goes online in milestone 8. See [the plan](docs/PLAN.md).
+**Status: milestone 7 of 8.** The product features are complete: organisations and teams, customers and tax codes, invoices with PDFs and customer links, payments and credit notes, reminders, and a dashboard with reports and CSV exports. Launch (deployment and hardening) comes next. It goes online in milestone 8. See [the plan](docs/PLAN.md).
 
 **Stack:** Java 21, Spring Boot 4.1, PostgreSQL 16, React 19 (JavaScript), Vite, Tailwind CSS
 
@@ -63,4 +63,5 @@ npm run e2e
 - [Requirements](docs/PRD.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Plan and progress](docs/PLAN.md)
+- [Reports: how figures are calculated](docs/REPORTS.md)
 - [Deployment](docs/DEPLOYMENT.md)
