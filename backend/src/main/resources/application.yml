@@ -52,6 +52,8 @@ app:
     brevo-api-key: ${BREVO_API_KEY:}
     from-email: ${APP_MAIL_FROM_EMAIL:}
     from-name: ${APP_MAIL_FROM_NAME:InvoiceGuard}
+  # Render sets RENDER=true. Only then are the hosts' own visitor-address headers believed.
+  hosted: ${RENDER:false}
   demo:
     # "Try the demo" on the sign-in page: a sandbox organisation with sample data per visitor.
     enabled: ${APP_DEMO_ENABLED:true}

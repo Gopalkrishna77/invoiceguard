@@ -13,6 +13,7 @@ import com.invoiceguard.identity.IdentityDtos.MeResponse;
 import com.invoiceguard.identity.IdentityDtos.RegisterRequest;
 import com.invoiceguard.identity.IdentityDtos.ResetPasswordRequest;
 import com.invoiceguard.identity.IdentityDtos.SwitchOrganizationRequest;
+import com.invoiceguard.shared.ClientAddresses;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -21,13 +22,16 @@ import jakarta.validation.Valid;
 @RestController
 class AuthController {
 
+	private final ClientAddresses addresses;
 	private final AccountService accounts;
 	private final MembershipRepository memberships;
 	private final Sessions sessions;
 	private final CurrentMemberResolver currentMembers;
 
 	AuthController(AccountService accounts, MembershipRepository memberships, Sessions sessions,
-			CurrentMemberResolver currentMembers) {
+			CurrentMemberResolver currentMembers,
+			ClientAddresses addresses) {
+		this.addresses = addresses;
 		this.accounts = accounts;
 		this.memberships = memberships;
 		this.sessions = sessions;
@@ -46,7 +50,7 @@ class AuthController {
 	@PostMapping("/api/v1/auth/login")
 	MeResponse login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
 		AccountService.SignInTarget target = accounts.authenticate(body.email(), body.password(),
-				request.getRemoteAddr());
+				addresses.of(request));
 		sessions.signIn(target.userId(), target.organizationId(), request, response);
 		return me(request);
 	}
@@ -73,7 +77,7 @@ class AuthController {
 	@PostMapping("/api/v1/auth/forgot-password")
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	void forgotPassword(@Valid @RequestBody ForgotPasswordRequest body, HttpServletRequest request) {
-		accounts.requestPasswordReset(body.email(), request.getRemoteAddr());
+		accounts.requestPasswordReset(body.email(), addresses.of(request));
 	}
 
 	@PostMapping("/api/v1/auth/reset-password")

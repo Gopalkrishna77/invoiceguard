@@ -21,6 +21,7 @@ import com.invoiceguard.identity.IdentityDtos.InvitationView;
 import com.invoiceguard.identity.IdentityDtos.InviteRequest;
 import com.invoiceguard.identity.IdentityDtos.MeResponse;
 import com.invoiceguard.identity.IdentityDtos.UpdateMemberRequest;
+import com.invoiceguard.shared.ClientAddresses;
 import com.invoiceguard.shared.PageResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,13 +31,16 @@ import jakarta.validation.Valid;
 @RestController
 class TeamController {
 
+	private final ClientAddresses addresses;
 	private final TeamService team;
 	private final Sessions sessions;
 	private final MembershipRepository memberships;
 	private final CurrentMemberResolver currentMembers;
 
 	TeamController(TeamService team, Sessions sessions, MembershipRepository memberships,
-			CurrentMemberResolver currentMembers) {
+			CurrentMemberResolver currentMembers,
+			ClientAddresses addresses) {
+		this.addresses = addresses;
 		this.team = team;
 		this.sessions = sessions;
 		this.memberships = memberships;
@@ -80,7 +84,7 @@ class TeamController {
 	@PostMapping("/api/v1/invitations/accept")
 	MeResponse accept(@Valid @RequestBody AcceptInvitationRequest body, HttpServletRequest request,
 			HttpServletResponse response) {
-		AccountService.SignInTarget target = team.accept(body, request.getRemoteAddr());
+		AccountService.SignInTarget target = team.accept(body, addresses.of(request));
 		sessions.signIn(target.userId(), target.organizationId(), request, response);
 		CurrentMember member = currentMembers.resolve(request);
 		return MeResponse.of(member, memberships.findActiveOrganizations(member.userId()));

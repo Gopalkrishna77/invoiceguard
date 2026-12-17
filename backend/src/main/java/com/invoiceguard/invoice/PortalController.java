@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.invoiceguard.invoice.InvoiceDtos.InvoiceView;
 import com.invoiceguard.shared.ApiException;
+import com.invoiceguard.shared.ClientAddresses;
 import com.invoiceguard.shared.RateLimiter;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,13 +32,16 @@ class PortalController {
 	record TokenRequest(@NotBlank @Size(max = 200) String token) {
 	}
 
+	private final ClientAddresses addresses;
 	private final PortalLinks links;
 	private final InvoiceRepository invoices;
 	private final InvoiceService service;
 	private final InvoicePdf pdf;
 	private final RateLimiter perAddress = new RateLimiter(60, Duration.ofMinutes(10));
 
-	PortalController(PortalLinks links, InvoiceRepository invoices, InvoiceService service, InvoicePdf pdf) {
+	PortalController(PortalLinks links, InvoiceRepository invoices, InvoiceService service, InvoicePdf pdf,
+			ClientAddresses addresses) {
+		this.addresses = addresses;
 		this.links = links;
 		this.invoices = invoices;
 		this.service = service;
@@ -64,7 +68,7 @@ class PortalController {
 	}
 
 	private Invoice open(String token, HttpServletRequest request) {
-		if (!perAddress.tryAcquire(request.getRemoteAddr())) {
+		if (!perAddress.tryAcquire(addresses.of(request))) {
 			throw ApiException.tooManyRequests();
 		}
 		UUID invoiceId = links.open(token).orElseThrow(() -> ApiException.notFound("Invoice"));

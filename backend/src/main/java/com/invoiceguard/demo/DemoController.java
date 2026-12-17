@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.invoiceguard.identity.CurrentMember;
 import com.invoiceguard.identity.DemoAccounts;
 import com.invoiceguard.shared.ApiException;
+import com.invoiceguard.shared.ClientAddresses;
 import com.invoiceguard.shared.RateLimiter;
 
 /**
@@ -23,6 +24,7 @@ import com.invoiceguard.shared.RateLimiter;
 @RestController
 class DemoController {
 
+	private final ClientAddresses addresses;
 	private final DemoSeeder seeder;
 	private final DemoSandboxes sandboxes;
 	private final DemoAccounts accounts;
@@ -31,9 +33,14 @@ class DemoController {
 	private final int maxLive;
 	private final RateLimiter perAddress;
 
+	/** Faked visitor headers can't get around this one; Netlify's real visitors share it. */
+	private final RateLimiter perPeer;
+
 	DemoController(DemoSeeder seeder, DemoSandboxes sandboxes, DemoAccounts accounts,
 			@Value("${app.demo.enabled}") boolean enabled, @Value("${app.demo.lifetime-hours}") int lifetimeHours,
-			@Value("${app.demo.max-live}") int maxLive, @Value("${app.demo.per-address-per-hour}") int perHour) {
+			@Value("${app.demo.max-live}") int maxLive, @Value("${app.demo.per-address-per-hour}") int perHour,
+			ClientAddresses addresses) {
+		this.addresses = addresses;
 		this.seeder = seeder;
 		this.sandboxes = sandboxes;
 		this.accounts = accounts;
@@ -41,6 +48,7 @@ class DemoController {
 		this.lifetime = Duration.ofHours(lifetimeHours);
 		this.maxLive = maxLive;
 		this.perAddress = new RateLimiter(perHour, Duration.ofHours(1));
+		this.perPeer = new RateLimiter(perHour * 6, Duration.ofHours(1));
 	}
 
 	@PostMapping("/api/v1/demo/start")
@@ -49,7 +57,7 @@ class DemoController {
 		if (!enabled) {
 			throw ApiException.notFound("Page");
 		}
-		if (!perAddress.tryAcquire(request.getRemoteAddr())) {
+		if (!perAddress.tryAcquire(addresses.of(request)) || !perPeer.tryAcquire(addresses.peer(request))) {
 			throw ApiException.tooManyRequests();
 		}
 		sandboxes.deleteExpired();
@@ -64,5 +72,6 @@ class DemoController {
 	/** Lets tests reset the per-address limit. */
 	void resetLimits() {
 		perAddress.resetAll();
+		perPeer.resetAll();
 	}
 }

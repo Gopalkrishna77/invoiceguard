@@ -399,11 +399,11 @@ function LineRow({ index, register, errors, taxCodes, amount, currency, canRemov
 function Totals({ preview }) {
   const p = preview.data
   return (
-    <dl aria-live="polite" className="mt-6 ml-auto w-full max-w-sm space-y-1.5 border-t border-line pt-4 text-sm">
+    <div aria-live="polite" className="mt-6 ml-auto w-full max-w-sm space-y-1.5 border-t border-line pt-4 text-sm">
       {!p ? (
         <p className="text-ink-soft">Add a price to see the total.</p>
       ) : (
-        <>
+        <dl className="space-y-1.5">
           <Row label="Subtotal" value={formatMoney(p.subtotal, p.currency)} />
           {Number(p.discountTotal) !== 0 && (
             <Row label="Discounts" value={`−${formatMoney(p.discountTotal, p.currency)}`} />
@@ -419,10 +419,10 @@ function Totals({ preview }) {
             <dt>Total</dt>
             <dd className="tabular-nums">{formatMoney(p.total, p.currency)}</dd>
           </div>
-        </>
+        </dl>
       )}
       {preview.isFetching && <p className="text-xs text-ink-soft">Updating…</p>}
-    </dl>
+    </div>
   )
 }
 
