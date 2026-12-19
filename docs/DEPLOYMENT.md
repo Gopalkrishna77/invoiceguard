@@ -1,6 +1,16 @@
 # Deploying InvoiceGuard (free hosting)
 
-Status: **in progress (milestone 8); nothing is online yet.** Correct this guide as you go through it the first time.
+Status: **live since 2026-12-17.**
+
+| Part | Where | Update it with |
+|---|---|---|
+| Web app | <https://invoiceguard-demo.netlify.app> | `scripts/deploy-web.ps1` |
+| API | <https://invoiceguard-api-y723.onrender.com> (Render, free, Singapore) | `scripts/deploy-api.ps1`, once GitHub's checks pass |
+| Database | Neon project `invoiceguard` (PostgreSQL 16, free, Singapore) | Migrations run when the API starts |
+
+Pushing to GitHub does **not** deploy anything by itself. Render's "after checks pass" setting needs its GitHub app connected to the repository, in Render's dashboard. The keys the scripts use are in `.env.deploy`, which Git ignores.
+
+The steps below are for setting it up again from nothing.
 
 Type secrets only into the Neon, Render and Netlify dashboards. Never put them in Git, chat or screenshots.
 
@@ -63,4 +73,10 @@ Expired sandboxes are deleted every 20 minutes while the server is awake, and be
 
 ## Rollback
 - **Web app or API:** redeploy an earlier version from the Netlify or Render dashboard.
-- **Database:** migrations only go forwards. Fix a bad one with a new migration. Backup and restore are covered in milestone 8.
+- **Database:** migrations only go forwards. Fix a bad one with a new migration.
+
+## Backup and restore
+1. Run `scripts/backup-db.ps1`. It writes a private SQL file to `backups/`, which Git ignores.
+2. Restore it into an **empty** PostgreSQL 16 database: `psql -v ON_ERROR_STOP=1 -1 -d EMPTY_DATABASE -f FILE`.
+
+Don't use `pg_dump` alone: Neon adds a `pg_attver` setting that other servers refuse, and the script removes it. Tested on 2026-12-17: row counts and money totals matched the live database, and the rule protecting the audit log still worked.

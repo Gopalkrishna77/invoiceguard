@@ -2,7 +2,9 @@
 
 Invoicing and accounts receivable for freelancers, agencies and small businesses.
 
-**Status: milestone 7 of 8.** The product features are complete: organisations and teams, customers and tax codes, invoices with PDFs and customer links, payments and credit notes, reminders, and a dashboard with reports and CSV exports. Launch (deployment and hardening) comes next. It goes online in milestone 8. See [the plan](docs/PLAN.md).
+**Live demo: <https://invoiceguard-demo.netlify.app>** (no sign-up; the free server may need a minute or two to wake up)
+
+[Page-by-page guide](docs/GUIDE.md) · [Case study](docs/CASE_STUDY.md) · [Deployment](docs/DEPLOYMENT.md) · [Plan and progress](docs/PLAN.md)
 
 **Stack:** Java 21, Spring Boot 4.1, PostgreSQL 16, React 19 (JavaScript), Vite, Tailwind CSS
 

@@ -4,8 +4,8 @@ Update this file at the end of every session. It is the place to resume from.
 
 ## Now
 
-- **Stage:** milestone 8 under way: demo mode built and tested locally, nothing deployed yet
-- **Next action:** milestone 8, launch (deploy to Render, Neon and Netlify; security and accessibility pass; backups; demo data; portfolio case study)
+- **Stage:** live at https://invoiceguard-demo.netlify.app (milestone 8 done apart from the items below)
+- **Next action:** publish the portfolio entry once approved; connect Render's GitHub app so deploys follow checks automatically; then project 2, StockPilot
 
 ## Milestones
 
@@ -77,6 +77,10 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-17 | CSV exports guard against spreadsheet formula injection and are recorded in the audit log |
 | 2026-12-17 | Local Maven runs can hang on Flyway's password-protected repository; use `mvnw -o` (offline) once dependencies are downloaded |
 | 2026-12-17 | Public demo: each visitor gets a private sandbox organisation, seeded through the normal services and deleted after 24 hours. The immutability triggers allow deletion only for the one demo organisation a clean-up transaction names; demo organisations never send real email |
+| 2026-12-17 | Rate limits key on the hosts' own visitor headers (Netlify's, else Render's edge), with a second per-connection allowance; X-Forwarded-For can be faked |
+| 2026-12-17 | Deploys are run from this PC (scripts/deploy-api.ps1, deploy-web.ps1), because Render can't see GitHub's checks without its GitHub app |
+| 2026-12-17 | The CSP allows Netlify's required free-plan badge: its script by hash, and inline styles, which it changes too often to pin |
+| 2026-12-17 | Backups are plain SQL with Neon's pg_attver lines removed, so any PostgreSQL 16 can restore them |
 
 ## Accounts needed
 
@@ -84,8 +88,8 @@ Each feature follows the same order: migration → back end → tests → screen
 |---|---|---|
 | GitHub (have) | Milestone 1 | Code, CI, daily job |
 | Netlify (have) | Milestone 8 | Front end |
-| Render | Milestone 8 | Back end |
-| Neon | Milestone 8 | Database |
+| Render (have) | Milestone 8 | Back end |
+| Neon (have) | Milestone 8 | Database |
 | Email provider | Milestone 6, optional | Only for real email; the demo does not need it |
 
 ## Progress log
@@ -104,3 +108,4 @@ Each feature follows the same order: migration → back end → tests → screen
 | 2026-12-12 | Milestone 6: email outbox with delivery and retries, sending invoices, customer links with a public invoice page and PDF, reminder schedule, daily job, Follow-ups work queue, signed job endpoint and GitHub schedule | 125 back-end, 47 front-end and 6 browser tests passed locally | Real email needs a Brevo account and a verified sender (milestone 8). If the provider accepts a message and the server crashes before recording it, it may be sent twice. Reminder text isn't customisable yet |
 | 2026-12-17 | Milestone 7: report API (summary, aging, 12-month trend), CSV exports, new dashboard with headline figures and charts, reports page with definitions | 131 back-end, 50 front-end and 7 browser tests passed locally; charts checked in light, dark and phone width | Collection forecasts are left for version 1.1 |
 | 2026-12-17 | Milestone 8, part 1: demo sandboxes with sample data and clean-up, Sent emails page, sign-up switch respected by the web app | 137 back-end, 50 front-end and 8 browser tests passed locally; demo screens checked on desktop | Not deployed yet. Still to do: security and accessibility pass, restore test, cold-start measurement, case study. Per-address limits trust forwarded headers, so check them behind the real proxies |
+| 2026-12-17 | Milestone 8 launched: Neon, Render and Netlify set up; demo checked live (PDF, customer link, exports, secure cookies, sign-up refused, dev mailbox off); faked-address limits fixed and re-tested live; accessibility checks on every page; backup restored and figures matched; deploy and backup scripts; guide and case study | 140 back-end, 50 front-end and 10 browser tests; all 5 GitHub checks green | Render won't deploy on its own until its GitHub app is connected. Real email not set up (not needed for the demo) |

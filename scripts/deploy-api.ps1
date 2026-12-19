@@ -10,7 +10,9 @@ $deploy = Invoke-RestMethod -Method Post -Uri $url -Headers $headers -ContentTyp
 Write-Host "Deploying $($deploy.commit.id.Substring(0, 7))..."
 do {
     Start-Sleep -Seconds 10
-    $status = (Invoke-RestMethod -Uri "$url/$($deploy.id)" -Headers $headers).status
+    # A dropped connection here doesn't stop the deploy, so keep asking.
+    try { $status = (Invoke-RestMethod -Uri "$url/$($deploy.id)" -Headers $headers).status }
+    catch { Write-Host "Couldn't check ($($_.Exception.Message)); trying again."; $status = 'in_progress' }
 } while ($status -match 'created|queued|in_progress')
 Write-Host "Result: $status"
 if ($status -ne 'live') { exit 1 }
